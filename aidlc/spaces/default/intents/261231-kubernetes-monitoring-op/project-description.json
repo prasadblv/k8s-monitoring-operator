@@ -1,0 +1,1 @@
+"Generate a PRD for creating a production-ready, multi-tenant, secure, robust, observable and seamlessly upgradable Kubernetes monitoring operator for open operator-sdk. Update the PRD to support Grafana based monitoring stack. Also support opentelemetry with support for larger data collection. Support finops for the kubernetes cluster."
