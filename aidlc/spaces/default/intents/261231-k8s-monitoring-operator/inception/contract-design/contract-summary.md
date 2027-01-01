@@ -760,6 +760,9 @@ schema:
       scope:
         type: string
         description: Tenant or namespace selector this policy applies to; empty means cluster-wide
+      securityPolicyRef:
+        type: string
+        description: Reference to SecurityPolicy policyUid for gate policy linkage (Contract 5); validated at admission
       scanOnAdmission:
         type: boolean
         default: true

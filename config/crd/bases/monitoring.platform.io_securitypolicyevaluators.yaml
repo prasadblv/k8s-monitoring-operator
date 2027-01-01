@@ -1,0 +1,162 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: securitypolicyevaluators.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: SecurityPolicyEvaluator
+    listKind: SecurityPolicyEvaluatorList
+    plural: securitypolicyevaluators
+    shortNames:
+    - spe
+    singular: securitypolicyevaluator
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: SecurityPolicyEvaluatorSpec registers an SPI evaluator.
+            properties:
+              config:
+                additionalProperties:
+                  type: string
+                description: Config is evaluator-specific configuration.
+                type: object
+              endpoint:
+                description: Endpoint is the HTTPS endpoint for External evaluators.
+                type: string
+              kind:
+                description: Kind optionally overrides the policy kind handled (default
+                  Custom).
+                enum:
+                - PodSecurity
+                - WorkloadAdmission
+                - RegistryAllowlist
+                - ImageProvenance
+                - Custom
+                type: string
+              timeoutSeconds:
+                description: TimeoutSeconds bounds per-call evaluation (default 5,
+                  max 30).
+                format: int32
+                maximum: 30
+                minimum: 1
+                type: integer
+              tls:
+                description: EvaluatorTLSConfig configures mTLS for an external evaluator
+                  endpoint.
+                properties:
+                  caBundleRef:
+                    description: CABundleRef references the trusted CA bundle Secret/ConfigMap
+                      name.
+                    type: string
+                  clientCertSecretRef:
+                    description: ClientCertSecretRef references the client certificate
+                      Secret name.
+                    type: string
+                  insecureSkipVerify:
+                    description: |-
+                      InsecureSkipVerify disables server verification (testing only; rejected
+                      in production validation).
+                    type: boolean
+                type: object
+              type:
+                description: EvaluatorType selects a compiled-in or external SPI evaluator.
+                enum:
+                - BuiltIn
+                - External
+                type: string
+            required:
+            - type
+            type: object
+            x-kubernetes-validations:
+            - message: endpoint is required for External evaluators
+              rule: self.type != 'External' || (has(self.endpoint) && size(self.endpoint)
+                > 0)
+          status:
+            description: SecurityPolicyEvaluatorStatus reports evaluator health.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              healthCheck:
+                format: date-time
+                type: string
+              lastError:
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                description: EvaluatorPhase is the health phase of a SecurityPolicyEvaluator.
+                enum:
+                - Ready
+                - NotReady
+                - Failed
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

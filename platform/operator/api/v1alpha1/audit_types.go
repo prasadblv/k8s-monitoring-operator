@@ -1,6 +1,8 @@
 package v1alpha1
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -147,6 +149,82 @@ type AuditAnchorSpec struct {
 	// Signature is the signature over the canonical anchor payload.
 	// +optional
 	Signature string `json:"signature,omitempty"`
+
+	// AnchorUid is the U5 audit chain anchor identifier (UUIDv7); when unset
+	// it defaults to AnchorId.
+	// +optional
+	AnchorUid string `json:"anchorUid,omitempty"`
+	// DecisionUid references the PolicyDecision this anchor records.
+	// +optional
+	DecisionUid string `json:"decisionUid,omitempty"`
+	// PrevHash is the SHA-256 chain link to the previous anchor (empty for
+	// the genesis anchor).
+	// +optional
+	PrevHash string `json:"prevHash,omitempty"`
+	// PayloadHash is the SHA-256 hash of the PolicyDecision payload.
+	// +optional
+	PayloadHash string `json:"payloadHash,omitempty"`
+	// TenantId is the tenant UID or "cluster".
+	// +optional
+	TenantId string `json:"tenantId,omitempty"`
+	// ClusterId is the ManagedCluster UID.
+	// +optional
+	ClusterId string `json:"clusterId,omitempty"`
+	// Sequence is the monotonic chain sequence per (tenantId, clusterId).
+	// +optional
+	Sequence int64 `json:"sequence,omitempty"`
+	// Timestamp is assigned by the AuditWriter at write time.
+	// +optional
+	Timestamp *metav1.Time `json:"timestamp,omitempty"`
+	// Compacted marks an anchor retained but compacted by the compaction job.
+	// +optional
+	Compacted bool `json:"compacted,omitempty"`
+	// CompactedAt is when the anchor was marked compacted.
+	// +optional
+	CompactedAt *metav1.Time `json:"compactedAt,omitempty"`
+}
+
+// AuditAnchorPayloadHash computes the immutable chain hash of an anchor:
+// SHA-256(prevPayloadHash + prevPrevHash) for chain linkage.
+func AuditAnchorChainHash(payloadHash, prevHash string) string {
+	sum := sha256.Sum256([]byte(payloadHash + prevHash))
+	return hex.EncodeToString(sum[:])
+}
+
+// EffectiveSequence returns the chain sequence, falling back to the legacy
+// segment sequence when the chain field is unset.
+func (s AuditAnchorSpec) EffectiveSequence() int64 {
+	if s.Sequence > 0 {
+		return s.Sequence
+	}
+	return s.SegmentSequence
+}
+
+// EffectiveAnchorUID returns anchorUid falling back to anchorId.
+func (s AuditAnchorSpec) EffectiveAnchorUID() string {
+	if s.AnchorUid != "" {
+		return s.AnchorUid
+	}
+	return s.AnchorId
+}
+
+// ValidateChainIntegrity verifies the anchor carries a non-empty payload hash
+// and that expectedPrev (when provided) matches the recorded prevHash. An
+// empty expectedPrev means genesis (prevHash must be empty).
+func (s AuditAnchorSpec) ValidateChainIntegrity(expectedPrev string) error {
+	if s.PayloadHash == "" {
+		return fmt.Errorf("payloadHash is required")
+	}
+	if s.DecisionUid == "" {
+		return fmt.Errorf("decisionUid is required")
+	}
+	if s.EffectiveSequence() < 1 {
+		return fmt.Errorf("sequence must be >= 1")
+	}
+	if s.PrevHash != expectedPrev {
+		return fmt.Errorf("prevHash %q does not match expected chain head %q", s.PrevHash, expectedPrev)
+	}
+	return nil
 }
 
 // AuditAnchorStatus reports observed state.

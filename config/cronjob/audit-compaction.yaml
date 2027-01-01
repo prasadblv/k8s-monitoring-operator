@@ -1,0 +1,59 @@
+# U5 audit chain compaction CronJob (plan Task 12.1, Task 7.4).
+#
+# Daily at 02:00 it runs marker-based compaction over the AuditAnchor chain:
+# anchors older than the retention (default 90 days, configurable per tenant
+# via the securityPolicyEngine.audit.retentionDays OperatorConfig knob) are
+# marked compacted=true with a compactedAt timestamp. Every anchor and its
+# hash chain is preserved — compaction never deletes or re-anchors records
+# (BR5.3 append-only); the query layer filters compacted anchors by default.
+#
+# The job runs the operator image's compaction subcommand; per-tenant
+# execution (one job spec per tenant) avoids etcd overload on large chains.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: security-policy-audit-compaction
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine
+spec:
+  schedule: "0 2 * * *" # daily 02:00
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 600
+  jobTemplate:
+    spec:
+      template:
+      metadata:
+        labels:
+          monitoring.platform.io/component: security-policy-engine
+          monitoring.platform.io/job: audit-compaction
+      spec:
+        serviceAccountName: operator-core-manager
+        restartPolicy: Never
+        securityContext:
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+        containers:
+          - name: audit-compaction
+            # Image is pinned by digest and injected by the distribution
+            # packager (air-gap compatible, no latest tags).
+            image: registry.local/platform/operator-core@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            args:
+              - --audit-compaction
+              - --audit-retention-days=90
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                cpu: 200m
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL

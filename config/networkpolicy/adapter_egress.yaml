@@ -1,0 +1,36 @@
+# U5 SPI adapter egress (plan Task 10.1).
+#
+# External SPI adapters may reach the Kubernetes API server (when the adapter
+# needs cluster state, e.g. trusted-root ConfigMaps) and cluster DNS. No
+# internet egress: all evaluation inputs arrive from the webhook.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: security-policy-engine-adapter-egress
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine-adapter
+spec:
+  podSelector:
+    matchLabels:
+      monitoring.platform.io/component: security-policy-engine-adapter
+  policyTypes:
+    - Egress
+  egress:
+    # Kubernetes API server (explicit control-plane/node CIDR, never 0.0.0.0/0).
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
+      to:
+        - ipBlock:
+            cidr: 172.31.0.0/16
+    # Cluster DNS.
+    - ports:
+        - protocol: UDP
+          port: 53
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system

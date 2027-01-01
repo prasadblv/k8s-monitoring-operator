@@ -48,13 +48,26 @@ spec:
                 - managedclusters
                 - upgraderecords
                 - crdversions
-                - admissionwebhookregistrations
                 - otelcollectors
                 - instrumentations
                 - batchjobs
                 - vulnerabilitygatepolicies
-                - securitypolicies
               verbs: ["get", "list", "watch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["admissionwebhookregistrations"]
+              verbs: ["get", "list", "watch", "create", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["securitypolicies"]
+              verbs: ["get", "list", "watch", "create"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["securitypolicies/status"]
+              verbs: ["get", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["securitypolicyevaluators"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["securitypolicyevaluators/status"]
+              verbs: ["get", "update", "patch"]
             - apiGroups: ["monitoring.platform.io"]
               resources: ["monitoringstacks"]
               verbs: ["get", "list", "watch", "update", "patch"]

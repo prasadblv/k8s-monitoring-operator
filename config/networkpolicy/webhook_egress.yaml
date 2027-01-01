@@ -1,0 +1,58 @@
+# U5 SecurityPolicyEngine webhook egress (plan Task 10.1).
+#
+# Allows:
+#   - Kubernetes API server on 443/6443 (policy cache list/watch, AuditAnchor
+#     writes, NamespaceMapping reads). The API server is reached via an
+#     explicit control-plane/node ipBlock CIDR (never 0.0.0.0/0).
+#   - Strimzi Kafka on 9092 for Contract 25 async PolicyDecision publishing
+#     (pods labelled monitoring-platform.io/name=kafka).
+#   - Cluster DNS (kube-system CoreDNS) on UDP 53.
+#   - cert-manager API on 443 when certificates are not pre-mounted.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: security-policy-engine-webhook-egress
+  namespace: monitoring-system
+  labels:
+    app: security-policy-engine-webhook
+    monitoring.platform.io/component: security-policy-engine
+spec:
+  podSelector:
+    matchLabels:
+      app: security-policy-engine-webhook
+  policyTypes:
+    - Egress
+  egress:
+    # Kubernetes API server.
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
+      to:
+        - ipBlock:
+            cidr: 172.31.0.0/16
+    # Strimzi Kafka (Contract 25 async publishing).
+    - ports:
+        - protocol: TCP
+          port: 9092
+      to:
+        - podSelector:
+            matchLabels:
+              monitoring-platform.io/name: kafka
+    # Cluster DNS.
+    - ports:
+        - protocol: UDP
+          port: 53
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+    # cert-manager API (only consulted when certificates are not pre-mounted).
+    - ports:
+        - protocol: TCP
+          port: 443
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cert-manager

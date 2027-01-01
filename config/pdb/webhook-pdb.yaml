@@ -1,0 +1,17 @@
+# U5 SecurityPolicyEngine webhook PodDisruptionBudget (plan Task 12.2).
+# minAvailable: 1 keeps at least one admission webhook replica serving during
+# voluntary disruptions (node drains, cluster upgrades) while allowing HPA
+# scale-down of the remaining surplus replicas.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: security-policy-engine-webhook
+  namespace: monitoring-system
+  labels:
+    app: security-policy-engine-webhook
+    monitoring.platform.io/component: security-policy-engine
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: security-policy-engine-webhook

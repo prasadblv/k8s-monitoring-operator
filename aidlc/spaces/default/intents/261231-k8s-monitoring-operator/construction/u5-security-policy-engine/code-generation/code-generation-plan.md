@@ -1,0 +1,865 @@
+# U5 SecurityPolicyEngine — Code Generation Plan
+
+**Unit:** u5-security-policy-engine
+**Phase:** Construction
+**Stage:** Code Generation
+**Depth:** Comprehensive
+**Test Strategy:** Comprehensive
+**Plan Approval:** Required (adversarial reviewer)
+
+---
+
+## 1. Implementation Overview
+
+This plan covers the implementation of the SecurityPolicyEngine unit (u5-security-policy-engine), an extensible security policy framework for Kubernetes admission control. The implementation follows the functional specification, business rules, and NFR design artifacts.
+
+### 1.1 Scope
+
+The SecurityPolicyEngine provides:
+- **SecurityPolicy CRD** for declarative security policy specification
+- **Admission webhook** (validating + mutating) for policy enforcement at admission
+- **SPI (Security Policy Interface)** for pluggable evaluators (built-in + external)
+- **Audit chain** (AuditAnchor CRD) for immutable, tamper-evident decision records
+- **Status/async APIs** for AggregationAPI (Contract 11) and ComplianceMapper (Contract 25)
+- **Secure-by-default** policies with per-tenant/cluster configurability
+
+### 1.2 Component Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    SecurityPolicyEngine                          │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐             │
+│  │  CRD        │  │  Admission  │  │  SPI        │             │
+│  │  Controller │  │  Webhook    │  │  Registry   │             │
+│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘             │
+│         │                │                │                    │
+│         ▼                ▼                ▼                    │
+│  ┌─────────────────────────────────────────────────────────┐   │
+│  │              Evaluation Pipeline                         │   │
+│  │  Cache → Priority Sort → SPI Router → Built-in/External │   │
+│  └─────────────────────────────────────────────────────────┘   │
+│         │                │                │                    │
+│         ▼                ▼                ▼                    │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐             │
+│  │  Audit      │  │  Status     │  │  Async      │             │
+│  │  Writer     │  │  Server     │  │  Publisher  │             │
+│  └─────────────┘  └─────────────┘  └─────────────┘             │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### 1.3 Deployment Model
+
+- **Independent deploy**: Admission webhook server + policy engine adapters
+- **HA**: Minimum 2 webhook replicas (leader-elected controller)
+- **TLS**: All endpoints mTLS; CA managed by OperatorCore (Contract 4)
+- **Ports**: 8443 (admission webhook + SPI/Status HTTPS), 8444 (metrics/health)
+- **RBAC**: Least-privilege; no Secret list/watch/delete; no cluster-admin
+
+---
+
+## 2. Module Structure
+
+### 2.1 Package Layout
+
+```
+internal/
+├── securitypolicy/              # Main package for SecurityPolicyEngine
+│   ├── api/                     # API types (CRD definitions)
+│   │   ├── v1alpha1/
+│   │   │   ├── securitypolicy_types.go
+│   │   │   ├── securitypolicyevaluator_types.go
+│   │   │   ├── auditanchor_types.go
+│   │   │   ├── zz_generated.deepcopy.go
+│   │   │   ├── register.go
+│   │   │   └── conversion.go
+│   ├── controller/              # Controllers
+│   │   ├── securitypolicy_controller.go
+│   │   ├── securitypolicyevaluator_controller.go
+│   │   └── webhook_registration_controller.go
+│   ├── webhook/                 # Admission webhook handlers
+│   │   ├── validating_webhook.go
+│   │   ├── mutating_webhook.go
+│   │   ├── admission_handler.go
+│   │   └── webhook_server.go
+│   ├── evaluation/              # Evaluation pipeline
+│   │   ├── pipeline.go
+│   │   ├── cache.go
+│   │   ├── router.go
+│   │   ├── fail_closed.go
+│   │   └── timeout.go
+│   ├── spi/                     # SPI registry and evaluators
+│   │   ├── registry.go
+│   │   ├── evaluator.go
+│   │   ├── builtin/
+│   │   │   ├── pod_security.go
+│   │   │   ├── workload_admission.go
+│   │   │   ├── registry_allowlist.go
+│   │   │   └── image_provenance.go
+│   │   └── external/
+│   │       ├── opa_gatekeeper.go
+│   │       └── kyverno.go
+│   ├── audit/                   # Audit chain
+│   │   ├── writer.go
+│   │   ├── anchor.go
+│   │   ├── buffer.go
+│   │   └── sequence.go
+│   ├── status/                  # Status/async APIs
+│   │   ├── server.go
+│   │   ├── contract11.go
+│   │   └── contract25.go
+│   ├── config/                  # Configuration
+│   │   └── config.go
+│   └── metrics/                 # Prometheus metrics
+│       └── metrics.go
+├── admission/                   # Shared admission utilities
+│   ├── webhook_utils.go
+│   └── workload_parser.go
+├── certs/                       # Certificate management
+└── metrics/                     # Shared metrics utilities
+```
+
+### 2.2 Generated Files (controller-gen)
+
+The following files are generated by `controller-gen` and should NOT be hand-edited:
+- `api/v1alpha1/zz_generated.deepcopy.go`
+- CRD manifests in `config/crd/bases/`
+- RBAC manifests in `config/rbac/`
+- Webhook manifests in `config/webhook/`
+
+---
+
+## 3. Implementation Tasks
+
+### 3.1 CRD Definitions (api/v1alpha1/)
+
+#### Task 1.1: SecurityPolicy Types
+**File:** `api/v1alpha1/securitypolicy_types.go`
+- Define `SecurityPolicy`, `SecurityPolicySpec`, `SecurityPolicyStatus`
+- Implement `PolicyKind`, `PolicyScope`, `DecisionMode`, `PolicyStatus` enums
+- Define `PolicySpec` as polymorphic (use `json.RawMessage` + validation)
+- Add `allowIncompleteCheck` field
+- Add validation markers (`+kubebuilder:validation`, `+kubebuilder:default`)
+
+**Validation markers:**
+```go
+// +kubebuilder:validation:Enum=PodSecurity;WorkloadAdmission;RegistryAllowlist;ImageProvenance;Custom
+type PolicyKind string
+
+// +kubebuilder:validation:Enum=Tenant;Cluster
+type PolicyScope string
+
+// +kubebuilder:validation:Enum=Enforce;Audit;Warn
+// +kubebuilder:default=Enforce
+type DecisionMode string
+
+// +kubebuilder:validation:Enum=Pending;Active;Suspended;Failed;Deleting
+type PolicyStatus string
+```
+
+#### Task 1.2: SecurityPolicyEvaluator Types
+**File:** `api/v1alpha1/securitypolicyevaluator_types.go`
+- Define `SecurityPolicyEvaluator`, `SecurityPolicyEvaluatorSpec`, `SecurityPolicyEvaluatorStatus`
+- `EvaluatorType` enum: `BuiltIn`, `External`
+- `TLSConfig` for external adapter mTLS
+
+#### Task 1.3: AuditAnchor Types
+**File:** `api/v1alpha1/auditanchor_types.go`
+- Define `AuditAnchor` with fields: `anchorUid`, `decisionUid`, `prevHash`, `payloadHash`, `tenantId`, `clusterId`, `sequence`, `timestamp`
+- Add validating webhook to reject UPDATE/DELETE
+
+#### Task 1.4: DeepCopy and Registration
+**Files:** `zz_generated.deepcopy.go`, `register.go`
+- Run `make generate` and `make manifests` after type definitions
+
+#### Task 1.5: AuditAnchor CRD Conversion Webhook
+**File:** `api/v1alpha1/conversion.go`
+- Implement conversion webhook for `AuditAnchor` CRD to support future version upgrades
+- Implement `Convert_v1alpha1_AuditAnchor_To_v1beta1_AuditAnchor` and reverse
+- Register conversion webhook in `AdmissionWebhookRegistration` via OperatorCore
+- Preserve `prevHash` chain integrity during conversion
+- Validate that converted anchors maintain hash chain integrity
+
+---
+
+### 3.2 Controllers
+
+#### Task 2.1: SecurityPolicy Controller
+**File:** `controller/securitypolicy_controller.go`
+- Implement `Reconcile` loop per functional spec Section 6.1
+- Handle `Active` phase → register webhook via OperatorCore
+- Handle `Suspended`/`Deleting` → unregister when last in scope
+- Update status: `phase`, `webhookRegistered`, `lastEvaluatedAt`, `evaluationCount`, `conditions`
+- Implement finalizer for webhook cleanup on DELETE
+
+**Key logic:**
+```go
+func (r *SecurityPolicyReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+    // 1. Fetch SecurityPolicy
+    // 2. Validate spec (defense in depth)
+    // 3. Determine desired webhook registration state
+    // 4. Call OperatorCore AdmissionWebhookRegistration CRD
+    // 5. Update status
+}
+```
+
+#### Task 2.2: SecurityPolicyEvaluator Controller
+**File:** `controller/securitypolicyevaluator_controller.go`
+- Implement `Reconcile` loop per functional spec Section 6.2
+- Built-in: verify compiled in binary; update status Ready
+- External: health check `endpoint/health`; update status Ready/NotReady
+- Update SPI registry on status change
+- **Override protection:** Reject CRD that tries to override built-in evaluator names
+
+#### Task 2.3: Webhook Registration Controller
+**File:** `controller/webhook_registration_controller.go`
+- Watches `SecurityPolicy` create/update/delete
+- Creates/updates `AdmissionWebhookRegistration` CRD via OperatorCore
+- Handles both validating and mutating webhook registration
+- **CA Bundle Injection:** Retrieves CA bundle from OperatorCore (ConfigMap/Secret reference in `OperatorConfig`) and injects into `AdmissionWebhookRegistration.spec.caBundle` for both validating and mutating webhook configurations
+- Handles CA rotation: watches OperatorCore CA ConfigMap/Secret; updates webhook registration on change
+
+---
+
+### 3.3 Admission Webhook
+
+#### Task 3.1: Webhook Server
+**File:** `webhook/webhook_server.go`
+- HTTP server with mTLS (cert-manager managed certs)
+- Endpoints:
+  - `POST /api/v1/admission/security-policy` (validating)
+  - `POST /api/v1/admission/security-policy` (mutating, conditional)
+  - `POST /api/v1/policies/{policyId}/evaluate` (Contract 5 SPI)
+  - `GET /api/v1/security/policy-status` (Contract 11)
+  - `GET /healthz`, `GET /readyz`, `GET /metrics`
+
+#### Task 3.2: Validating Webhook
+**File:** `webhook/validating_webhook.go`
+- Handle `AdmissionReview` for CREATE/UPDATE of workload resources
+- Workload types: Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob, ReplicaSet
+- Skip namespaces without tenant mapping (cluster-scoped policies still evaluate)
+- Return `AdmissionReview` with `allowed: true/false` and `status.message` for DENY
+
+#### Task 3.3: Mutating Webhook
+**File:** `webhook/mutating_webhook.go`
+- Only registered when any Active policy has `decisionMode=Warn`
+- Adds annotations: `security.policy.engine/warning-<policyUid>: "<reason>"`
+- Does NOT modify workload for `Enforce` or `Audit` modes
+
+#### Task 3.4: SPI Evaluation Endpoint (Contract 5)
+**File:** `webhook/spi_evaluation_endpoint.go`
+- `POST /api/v1/policies/{policyId}/evaluate`
+- **PolicyId Resolution:** Lookup SecurityPolicy by `policyUid` (policyId) from cache; verify policy is Active and matches tenantScope; return 404 if not found or inactive
+- **Authorization:** Verify requesting principal has RBAC permission to evaluate policy
+- Request: `PolicyEvaluationRequest` (workload, tenantScope, image, annotations)
+- Response: `PolicyEvaluationResult` (decision, reason, policyId, severity, affectedPackages, evaluatorName, metadata)
+- Error codes: 400 (bad request), 200 with `decision: "DENY"`, 404 (policy not found), 503 (evaluator unhealthy), 504 (evaluation timeout)
+
+#### Task 3.5: Status Endpoint (Contract 11)
+**File:** `status/server.go`
+- `GET /api/v1/security/policy-status`
+- Query params: `tenantId`, `clusterId`, `since`, `limit` (default 100, max 1000)
+- Returns policy status and recent decisions
+
+---
+
+### 3.4 Evaluation Pipeline
+
+#### Task 4.1: Policy Cache
+**File:** `evaluation/cache.go`
+- In-memory LRU cache with `policyUid` key
+- Per-replica cache populated from CRD list/watch
+- Invalidation via K8s Watch events + `sync.Cond` broadcast
+- Periodic full resync every 10s (configurable)
+
+#### Task 4.2: Pipeline Orchestration
+**File:** `evaluation/pipeline.go`
+- `resolvePolicies(workload, tenantScope)` → filtered, sorted by priority
+- `Evaluate(ctx, policies, req)` → iterate in priority order
+- Short-circuit on first DENY with `decisionMode=Enforce`
+- Handle `Audit` mode (log violation, allow), `Warn` mode (annotate, allow)
+
+#### Task 4.3: Tenant Rate Limiting
+**File:** `evaluation/tenant_budget.go`
+- **Option A (Per-Pod Token Bucket — Default):** In-process token bucket per tenant; `defaultRate: 500 req/s`, `burst: 1000`; no external deps; simple; limits are per-pod (10 pods × 500 = 5000 req/s effective)
+- **Option B (Distributed via Redis):** Redis-backed sliding window log; true global rate limiting; requires Redis Cluster; adds latency
+- **Option C (K8s Priority & Fairness):** Native K8s API server priority/fairness; no external deps; only works for API server admissions
+- **Config:** `securityPolicyEngine.tenant.rateLimit.mode` (per-pod | redis | k8s-priority)
+- **Enforcement:** HTTP 429 (Too Many Requests) → admission DENY with reason "Tenant rate limit exceeded"
+
+#### Task 4.4: SPI Router
+**File:** `evaluation/router.go`
+- Built-in evaluators: `pod-security`, `workload-admission`, `registry-allowlist`, `image-provenance`
+- External: lookup by `CustomSpec.EvaluatorRef` in SPI registry
+- Return `PolicyEvaluationResult` or error
+
+#### Task 4.5: SecurityPolicy CRD Validating Webhook for `allowIncompleteCheck` RBAC
+**File:** `webhook/securitypolicy_validating_webhook.go`
+- Validating webhook for `SecurityPolicy` CRD
+- Enforces RBAC: only users with `cluster-admin` or `security-policy-admin` ClusterRole can set `allowIncompleteCheck=true`
+- Validates that `allowIncompleteCheck=true` is only set by authorized principals
+- Returns 403 if unauthorized user attempts to set `allowIncompleteCheck=true`
+
+#### Task 4.6: Fail-Closed Wrapper
+**File:** `evaluation/fail_closed.go`
+- Timeout context (5s default, 30s max, per-policy configurable)
+- Health check before evaluation (fail-closed if unhealthy unless `allowIncompleteCheck`)
+- Panic recovery → fail-closed
+- Audit write failure → DENY (never lose audit record)
+
+#### Task 4.7: Timeout Management
+**File:** `evaluation/timeout.go`
+- Per-policy timeout: CustomSpec.TimeoutSeconds (default 5s, max 30s)
+- Built-in evaluators: configurable default (5s) from OperatorConfig
+- Webhook total timeout: 10s (configurable 1-30s)
+
+---
+
+### 3.5 Built-in Evaluators
+
+#### Task 5.1: Pod Security Evaluator
+**File:** `spi/builtin/pod_security.go`
+- Parse workload for Pod spec (Deployment, StatefulSet, DaemonSet, Job, CronJob, Pod)
+- Map PSS level (`restricted`/`baseline`/`privileged`) to check list
+- Check: `privileged`, `runAsNonRoot`, `allowPrivilegeEscalation`, capabilities, seccomp
+- Namespace exemptions via `Exemptions` field
+
+#### Task 5.2: Workload Admission Evaluator
+**File:** `spi/builtin/workload_admission.go`
+- JSONPath extraction (`FieldPath` with `[*]` array iteration)
+- Operators: `Equals`, `NotEquals`, `In`, `NotIn`, `Exists`, `NotExists`, `Regex`
+- Return DENY with rule's `Message` on failure
+
+#### Task 5.3: Registry Allowlist Evaluator
+**File:** `spi/builtin/registry_allowlist.go`
+- Extract container images, parse registry hostname
+- Allowlist matching (wildcard `*.domain.com` supported)
+- Denylist takes precedence
+- `AllowEmpty` controls images without registry prefix
+
+#### Task 5.4: Image Provenance Evaluator
+**File:** `spi/builtin/image_provenance.go`
+- Cosign signature verification using `TrustedRootRefs` (ConfigMap names)
+- Rekor transparency log verification (optional)
+- Key caching with TTL (30s, matches SPI health check interval)
+- ConfigMap informer with 30s resync period
+
+---
+
+### 3.6 SPI Registry & External Adapters
+
+#### Task 6.1: SPI Registry
+**File:** `spi/registry.go`
+- Built-in registration at startup: `pod-security`, `workload-admission`, `registry-allowlist`, `image-provenance`
+- CRD watch for `SecurityPolicyEvaluator` (External type)
+- **Override protection:** Reject CRD with same name as built-in
+- Health check loop (10s interval, configurable via `securityPolicyEngine.spi.healthCheckIntervalSeconds`)
+
+#### Task 6.2: External Adapter Client
+**File:** `spi/external/client.go`
+- HTTP/mTLS client for external adapters
+- Circuit breaker (5 failures, 30s timeout, 3 half-open requests)
+- Retry with exponential backoff + jitter (5 retries max)
+- Timeout: 5s per call (configurable)
+
+#### Task 6.3: OPA Gatekeeper Adapter
+**File:** `spi/external/opa_gatekeeper.go`
+- HTTP client for OPA Gatekeeper REST API
+- Translate `PolicyEvaluationRequest` to OPA input format
+- Parse OPA response to `PolicyEvaluationResult`
+- **Build tag:** `//go:build opa_gatekeeper` — only compiled when enabled
+
+#### Task 6.4: Kyverno Adapter
+**File:** `spi/external/kyverno.go`
+- HTTP client for Kyverno API
+- Translate request/response to/from Kyverno format
+- **Build tag:** `//go:build kyverno` — only compiled when enabled
+
+#### Task 6.5: Custom Evaluator Build Tags
+- External adapter implementations wrapped in build tags
+- Only compiled when corresponding config `enabled: true`
+- Prevents dead code when adapters disabled in OperatorConfig
+
+---
+
+
+### 3.7 Audit Chain
+
+#### Task 7.1: AuditAnchor CRD Validation Webhook
+**File:** `api/v1alpha1/auditanchor_types.go` (types defined in Task 1.3)
+- Validating webhook: reject UPDATE/DELETE on `AuditAnchor` CRD
+- Genesis anchor: `prevHash = ""` (empty string)
+- Chain integrity: `SHA256(prevAnchor.payloadHash + prevAnchor.prevHash)` must match current `prevHash`
+
+#### Task 7.2: Audit Writer
+**File:** `audit/writer.go`
+- Shared volume (emptyDir) for audit buffer between webhook and AuditWriter sidecar
+- Memory-mapped ring buffer (100k entries, ~20s at 5k req/s)
+- AuditWriter sidecar reads from shared buffer, batches writes (100 entries / 10ms)
+- Writes to `AuditAnchor` CRD via K8s API with optimistic concurrency (resourceVersion)
+- Retry 5x with exponential backoff + jitter
+- Local buffer in webhook handler for sidecar crash recovery
+
+#### Task 7.3: Sequence Coordination
+**File:** `audit/sequence.go`
+- Per (tenantId, clusterId) lease lock via K8s Lease API
+- Reserve sequence blocks (1000) to reduce contention
+- On lease acquisition failure: retry with exponential backoff (max 3 retries, 100ms base)
+- No etcd fallback — K8s Lease API is the sole coordination mechanism
+
+#### Task 7.4: Compaction (Marker-based)
+**File:** `audit/compaction.go`
+- Daily CronJob (2 AM) per tenant/cluster
+- Mark old anchors `compacted: true` with `compactedAt` timestamp
+- Preserve ALL anchors and hash chain (no genesis replacement)
+- Physical deletion after 30-day grace period
+- Query layer filters compacted anchors by default
+
+---
+
+### 3.8 Status & Async APIs
+
+#### Task 8.1: Status Server (Contract 11)
+**File:** `status/contract11.go`
+- `GET /api/v1/security/policy-status`
+- Query params: `tenantId`, `clusterId`, `since`, `limit` (default 100, max 1000)
+- Returns: `policyStatus`, `policies[]`, `policyDecisions[]`, `conditions[]`
+
+#### Task 8.2: Async Publisher (Contract 25)
+**File:** `status/contract25.go`
+- Kafka producer for `policy.decisions.async` topic
+- `acks=all`, `enable.idempotence=true`, `linger.ms=5`, `compression=snappy`
+- Buffer with retry (3 retries, 100ms backoff) + DLQ (`policy.decisions.dlq`)
+- Never blocks admission path
+
+---
+
+### 3.9 Configuration & Metrics
+
+#### Task 9.1: OperatorConfig Integration
+**File:** `config/config.go`
+- Define `SecurityPolicyEngineConfig` struct
+- Sections: `webhook`, `evaluation`, `spi`, `defaultPolicies`, `audit`, `asyncPublishing`, `tracing`, `topologySpread`, `adapterResources`, `wasmSandbox`, `networkPolicy`
+
+#### Task 9.2: Prometheus Metrics
+**File:** `metrics/metrics.go`
+- Register all metrics from functional spec Section 8.1
+- Recording rules for derived SLIs
+
+---
+
+### 3.10 Network Policies
+
+#### Task 10.1: Network Policy Manifests
+**Files:** `config/networkpolicy/webhook_ingress.yaml`, `config/networkpolicy/webhook_egress.yaml`, `config/networkpolicy/adapter_ingress.yaml`, `config/networkpolicy/adapter_egress.yaml`
+- **Webhook Ingress:** Allow from Kubernetes API server (`kubernetes.default.svc:443`), monitoring namespace (metrics/health)
+- **Webhook Egress:** API server (`kubernetes.default.svc:443`), Kafka (`monitoring-platform.io/name=kafka:9092`), cert-manager namespace (if not pre-mounted), kube-system DNS (UDP 53)
+- **SPI Adapter Ingress:** From webhook pods only (`security-policy-engine-webhook` selector)
+- **SPI Adapter Egress:** Kubernetes API server (if adapter needs K8s access)
+- All policies use `podSelector` with `app: security-policy-engine-webhook` or `app: <adapter-name>` selectors
+
+#### Task 10.2: Ingress NetworkPolicy for Webhook Pods
+**File:** `config/networkpolicy/webhook_ingress.yaml`
+- Allow ingress from kube-system namespace (API server) on port 8443
+- Allow ingress from monitoring-system namespace on port 8444 (metrics/health)
+
+---
+
+### 3.10 RBAC & Webhook Registration
+
+#### Task 10.1: RBAC Manifests
+- ClusterRoles for controller, webhook
+- Roles for tenant-scoped access
+- Validating/MutatingWebhookConfiguration via OperatorCore
+
+#### Task 10.2: Cert Manager Integration
+**Files:** `config/certmanager/clusterissuer.yaml`, `config/certmanager/certificates.yaml`
+- **ClusterIssuer:** Self-signed root CA (stored in `monitoring-system` namespace); no ACME
+- **Certificate CRs:**
+  - Webhook TLS: `security-policy-engine-webhook-tls` (dnsNames: webhook service, IPs); keyUsages: digital signature, key encipherment, server auth; 90-day duration, 30-day renewal
+  - SPI TLS: `security-policy-engine-spi-tls` (dnsNames: security-policy.svc); mTLS client cert for external adapters
+  - Kafka TLS: `strimzi-kafka-tls` (for Strimzi Kafka cluster)
+  - Audit chain not needed (uses K8s API TLS)
+- **Auto-renewal:** cert-manager handles; 30-day pre-expiry renewal; no restart needed (cert-manager updates Secret, webhook reloads via volume projection)
+- **Air-gap:** No external ACME; all CA/roots in-cluster; works fully offline
+
+#### Task 10.3: Generated Manifests (controller-gen)
+**Files:** `config/crd/bases/*.yaml`, `config/rbac/*.yaml`, `config/webhook/*.yaml`
+- Run `make manifests` to generate CRD, RBAC, and webhook manifests from Go types
+- Verify generated manifests match expected structure
+- Commit generated manifests to version control
+
+---
+
+### 3.11 Additional Validating Webhooks
+
+#### Task 11.1: Contract 6 VulnerabilityGatePolicy Validating Webhook
+**File:** `webhook/vulnerabilitygatepolicy_validating_webhook.go`
+- Validating webhook for `VulnerabilityGatePolicy` CRD
+- Validates `securityPolicyRef` references existing active `SecurityPolicy`
+- Returns 403 if referenced SecurityPolicy not found, inactive, or suspended
+
+#### Task 11.2: SecurityPolicyEvaluator CRD Validating Webhook
+**File:** `webhook/securitypolicyevaluator_validating_webhook.go`
+- Validating webhook for `SecurityPolicyEvaluator` CRD
+- **Override protection:** Reject CREATE/UPDATE if `metadata.name` matches built-in evaluator names (`pod-security`, `workload-admission`, `registry-allowlist`, `image-provenance`)
+- Returns 403 with descriptive error message on override attempt
+
+#### Task 11.3: AuditAnchor CRD Conversion Webhook Server
+**File:** `webhook/auditanchor_conversion.go`
+- Conversion webhook for `AuditAnchor` CRD (`v1alpha1` ↔ `v1beta1` future)
+- Implements `Convert_v1alpha1_AuditAnchor_To_v1beta1_AuditAnchor` and reverse
+- Preserves `prevHash` chain integrity during conversion
+- Registered via `AdmissionWebhookRegistration` via OperatorCore
+
+---
+
+### 3.12 Additional Manifests
+
+#### Task 12.1: Audit Compaction CronJob
+**File:** `config/cronjob/audit-compaction.yaml`
+- Daily CronJob (2 AM) per tenant/cluster
+- Runs marker-based compaction (see Task 7.4)
+- Per-tenant execution to avoid etcd overload
+- Configurable retention days per tenant (default 90)
+
+#### Task 12.2: PodDisruptionBudgets
+**Files:** `config/pdb/webhook-pdb.yaml`, `config/pdb/controller-pdb.yaml`, `config/pdb/adapter-pdb.yaml`
+- Webhook PDB: `minAvailable: 1` (allows HPA scale-down during voluntary disruptions)
+- Controller PDB: `maxUnavailable: 1`
+- External adapter PDB: `minAvailable: 1` per adapter
+
+#### Task 12.3: External Adapter Resource Limits
+**Files:** `config/adapter/opa-gatekeeper-adapter.yaml`, `config/adapter/kyverno-adapter.yaml`
+- OPA Gatekeeper Adapter: requests `cpu: 100m, memory: 256Mi`; limits `cpu: 500m, memory: 512Mi`
+- Kyverno Adapter: same resource profile
+- HPA configuration for external adapters (min: 2, max: 10, CPU 70%)
+
+---
+
+### 3.13 Build & Verification
+
+#### Task 13.1: Generated Manifests
+**Command:** `make -C platform/operator generate manifests`
+- Generates CRD manifests, RBAC, webhook configs from Go types
+- Runs `controller-gen` with `crd:allowDangerousTypes=true`, `rbac:roleName=manager`, `webhook` paths
+
+---
+
+### 3.14 OperatorConfig Extensions
+
+#### Task 14.1: OperatorConfig Extensions
+**File:** `config/config.go`
+- Add `tracing`, `topologySpread`, `adapterResources`, `wasmSandbox`, `networkPolicy` sections to `SecurityPolicyEngineConfig`
+- Validate all new fields with `+kubebuilder:validation` markers
+
+---
+
+### 3.15 Source Manifest Update
+
+#### Task 15.1: Source Manifest Update
+**File:** `source-manifest.json`
+- Add all 60+ concrete file paths (no directories)
+- Include test fixtures, mocks, contract tests, BDD tests, performance tests
+- Include generated manifest paths (CRD, RBAC, webhook)
+
+---
+**Files:** `config/certmanager/clusterissuer.yaml`, `config/certmanager/certificates.yaml`
+- **ClusterIssuer:** Self-signed root CA (stored in `monitoring-system` namespace); no ACME
+- **Certificate CRs:**
+  - Webhook TLS: `security-policy-engine-webhook-tls` (dnsNames: webhook service, IPs); keyUsages: digital signature, key encipherment, server auth; 90-day duration, 30-day renewal
+  - SPI TLS: `security-policy-engine-spi-tls` (dnsNames: security-policy.svc); mTLS client cert for external adapters
+  - Kafka TLS: `strimzi-kafka-tls` (for Strimzi Kafka cluster)
+  - Audit chain not needed (uses K8s API TLS)
+- **Auto-renewal:** cert-manager handles; 30-day pre-expiry renewal; no restart needed (cert-manager updates Secret, webhook reloads via volume projection)
+- **Air-gap:** No external ACME; all CA/roots in-cluster; works fully offline
+
+---
+
+## 4. Testing Requirements
+
+### 4.1 Unit Tests (Table-driven)
+- Policy spec validation per kind
+- Evaluation pipeline: priority sort, short-circuit, fail-closed
+- SPI router: built-in + external routing
+- Cache invalidation on events
+- Sanitization of PolicyDecision inputs
+
+### 4.2 Integration Tests (envtest)
+- SecurityPolicy CRD CREATE/UPDATE/DELETE → webhook registration
+- AdmissionReview for each workload type → correct allow/deny
+- Built-in evaluators: PodSecurity (restricted/baseline/privileged), WorkloadAdmission, RegistryAllowlist, ImageProvenance
+- Custom evaluator registration and invocation
+- Fail-closed on evaluator timeout/unhealthy
+- Multi-tenancy: tenant-scoped vs cluster-scoped policies
+- Audit record written for every decision
+- Async publish to Kafka (mocked)
+
+### 4.3 Contract Tests
+- Contract 4: AdmissionWebhookRegistration sync
+- Contract 5: SPI evaluation endpoint OpenAPI compliance
+- Contract 11: Status endpoint response shape
+- Contract 25: Async PolicyDecision message schema
+- Contract 6: VulnerabilityGatePolicy references SecurityPolicy
+
+### 4.4 BDD Scenarios (Ginkgo)
+- US5.1: Define and enforce security policies declaratively
+- US5.2: Extend security checks through the SPI
+- US5.3: Secure-by-default admission controls per tenant/cluster
+- US5.4: Audit every admission and policy decision
+
+### 4.5 Performance/Load Tests
+- Load test: 5k req/s, P99 ≤ 200ms (built-in)
+- Spike test: 10k req/s burst, no OOM
+- Soak test: 1k req/s, 4h, no memory leak
+
+---
+
+## 5. Configuration (OperatorConfig)
+
+```yaml
+securityPolicyEngine:
+  webhook:
+    replicas: 2
+    timeoutSeconds: 10
+    port: 8443
+    path: /api/v1/admission/security-policy
+  
+  evaluation:
+    defaultTimeoutSeconds: 5
+    maxTimeoutSeconds: 30
+    cacheTTLSeconds: 10
+    maxTotalTimeoutSeconds: 10
+  
+  spi:
+    healthCheckIntervalSeconds: 10
+    builtInEvaluators:
+      - pod-security
+      - workload-admission
+      - registry-allowlist
+      - image-provenance
+    externalAdapters:
+      opaGatekeeper:
+        enabled: false
+        config: {}
+      kyverno:
+        enabled: false
+        config: {}
+    
+    tracing:
+      enabled: true
+      sampling:
+        errorRate: 1.0
+        successRate: 0.1
+      exporter:
+        otlp:
+          endpoint: "${OTEL_EXPORTER_OTLP_ENDPOINT:otel-collector:4317}"
+          tls:
+            insecure: false
+            certFile: "/etc/otel/tls/tls.crt"
+            keyFile: "/etc/otel/tls/tls.key"
+            caFile: "/etc/otel/tls/ca.crt"
+    
+    topologySpread:
+      maxSkew: 1
+      topologyKey: "topology.kubernetes.io/zone"
+      whenUnsatisfiable: "ScheduleAnyway"
+      labelSelector:
+        matchLabels:
+          app: security-policy-engine-webhook
+    
+    adapterResources:
+      webhook:
+        requests:
+          cpu: "100m"
+          memory: "256Mi"
+        limits:
+          cpu: "500m"
+          memory: "512Mi"
+      auditWriter:
+        requests:
+          cpu: "50m"
+          memory: "128Mi"
+        limits:
+          cpu: "100m"
+          memory: "256Mi"
+      opaGatekeeperAdapter:
+        enabled: false
+        requests:
+          cpu: "100m"
+          memory: "256Mi"
+        limits:
+          cpu: "500m"
+          memory: "512Mi"
+      kyvernoAdapter:
+        enabled: false
+        requests:
+          cpu: "100m"
+          memory: "256Mi"
+        limits:
+          cpu: "500m"
+          memory: "512Mi"
+    
+    wasmSandbox:
+      enabled: false
+      runtime: "wasmtime"
+    
+    networkPolicy:
+      webhookIngress: true
+      webhookEgress: true
+      adapterIngress: true
+      adapterEgress: true
+    
+    audit:
+      sanitizeInputs: true
+      anchorChainEnabled: true
+      retentionDays: 90
+    
+    asyncPublishing:
+      kafkaTopic: policy.decisions.async
+      bufferSize: 100000
+      batchSize: 100
+      flushIntervalMs: 10
+      maxRetries: 3
+      retryBackoffMs: 100
+      dlq:
+        enabled: true
+        topic: policy.decisions.dlq
+    
+  defaultPolicies:
+    podSecurity:
+      enabled: true
+      level: restricted
+    imageProvenance:
+      enabled: true
+      requireSignatures: true
+      allowUnsigned: false
+    registryAllowlist:
+      enabled: true
+      allowlist: []
+  
+  audit:
+    sanitizeInputs: true
+    anchorChainEnabled: true
+    retentionDays: 90
+  
+  asyncPublishing:
+    kafkaTopic: policy.decisions.async
+    bufferSize: 100000
+    batchSize: 100
+    flushIntervalMs: 10
+    maxRetries: 3
+    retryBackoffMs: 100
+    dlq:
+      enabled: true
+      topic: policy.decisions.dlq
+```
+
+---
+
+## 5. Build & Verification Commands
+
+```bash
+# Generate CRDs and deepcopy
+make -C platform/operator generate manifests
+
+# Run unit tests
+make -C platform/operator test
+
+# Run integration tests (envtest)
+make -C platform/operator test-integration
+
+# Run contract tests
+make -C platform/operator test-contracts
+
+# Run architecture tests
+make -C platform/operator test-architecture
+
+# Verify manifests
+make -C platform/operator verify-manifests
+
+# Coverage check (≥80%)
+make -C platform/operator coverage-check
+
+# Full verify
+make -C platform/operator verify
+
+# Build binary
+make -C platform/operator build
+```
+
+---
+
+## 6. Plan Approval
+
+This plan requires human approval before implementation begins. The plan covers:
+
+1. All CRD definitions (SecurityPolicy, SecurityPolicyEvaluator, AuditAnchor)
+2. All controllers (SecurityPolicy, SecurityPolicyEvaluator, WebhookRegistration)
+3. Admission webhook (validating + mutating + SPI endpoint + status)
+4. Evaluation pipeline with cache, SPI router, fail-closed wrapper
+5. All 4 built-in evaluators + SPI registry + external adapter clients
+6. Audit chain (AuditAnchor CRD, writer, sequence coordination, compaction)
+7. Status/async APIs (Contract 11, Contract 25)
+8. Configuration, metrics, RBAC, cert-manager integration
+8. Comprehensive test strategy (unit, integration, contract, BDD, load)
+
+**Please review and approve this plan to proceed with implementation.**
+
+## Testing Contract
+
+```json
+{
+  "version": 1,
+  "methodology": "custom",
+  "source": "team",
+  "ordering": "Write BDD scenarios before implementing user-facing and security-gate behaviour, and write unit tests after implementing each testable layer.",
+  "scope": "enterprise",
+  "test_strategy": "comprehensive",
+  "project_type": "greenfield",
+  "applicable_notes": [
+    {
+      "layer": "org",
+      "text": "We treat tests as a first-class deliverable in every Bolt. The specific\nmethodology (TDD, BDD, ATDD, or classic test-after) is affirmed at\npractices-discovery and recorded in `team.md` under this heading with explicit\n`Methodology` and `Ordering` fields; Code Generation resolves those fields\nindependently from coverage, tooling, and scope notes.\n\nWhen no posture has been affirmed, our default per scope is:\n- **Methodology**: test-after\n- **Ordering**: implement each applicable testable layer, then write and run\n  that layer's tests.\n- `mvp`, `enterprise`, `feature`, `infra` add an 80% line-coverage\n  floor and CI execution before merge.\n- `bugfix`, `security-patch` add a targeted regression for the specific\n  bug/vulnerability and require the existing suite to remain green.\n- `express` uses the Minimal strategy: requirement-driven unit tests (one per\n  requirement, with a happy-path floor per component); existing tests remain\n  green.\n- `poc`, `refactor`, `workshop`, `classic` add no extra new-test floor and require the\n  existing suite to remain green.\n\nThe active `Test Strategy` still applies in every scope and determines test\nvolume/types. Scope floors are additive; they never reduce or replace the\nselected strategy.\n\nBuild and Test verifies defined coverage floors and affirmed quality targets;\nthey may not be weakened to make a step pass.\n\nAffirm a stricter posture in `team.md` if the team commits to one."
+    },
+    {
+      "layer": "team",
+      "text": "We treat tests as a first-class deliverable in every Bolt.\n\n- **Methodology**: custom\n- **Methodology evidence**: confirmed at the team interview — behavioral (BDD) scenarios are authored before implementation for user-facing and security-gate behaviour, while unit tests are written after implementation for each layer.\n- **Ordering**: Write BDD scenarios before implementing user-facing and security-gate behaviour, and write unit tests after implementing each testable layer.\n- **Coverage floor**: 80% line-coverage floor with CI execution before merge; coverage must not decrease on a PR. Measured with Go native coverage (`go test -covermode=atomic -coverprofile`, applied per module); generated code (`zz_generated.*`, generated CRD/RBAC/webhook manifests) is excluded from the denominator and lint; `go test -race` runs in CI for controller/concurrency code.\n- **Test strategy**: the active `Comprehensive` Test Strategy governs test volume and types; the 80% floor is additive and is never weakened to make a step pass.\n- **Operator test ladder**: Go table-driven unit tests (`t.Run` subtests, mocked Kubernetes clients); envtest controller/webhook integration tests (reconcile loops, finalizers, CRD schema/conversion, RBAC matrix, tenant isolation, admission negative paths); CRD/API contract tests (version conversion round-trip, OLM bundle/CSV validation, dashboard/CLI shared API, OTel collector compatibility); kind/k3d end-to-end tests covering the MVP exit criteria and the upgrade path from the previous minor CRD version; tenant-isolation security tests; performance/NFR tests (reconcile latency, admission webhook P99, ingestion throughput, soak) traced to the intent's success metrics.\n- **Test practice**: co-located `*_test.go` files, table-driven cases with names describing the behaviour asserted; CR-spec builders/factories and golden manifests plus upgrade fixtures from the previous minor version; each test owns its data; no vacuous tests; every defect gets a reproducing regression test before its fix; flaky tests are tracked and quarantined or fixed within one sprint; JUnit XML and coverage reports are retained as CI artifacts.\n- **CI quality gates**: PR gate (blocking) — unit + envtest integration green, linter clean, `go test -race`, coverage floor met and not decreased, `govulncheck`, security scans no Critical/High. Post-merge to `master` — integration + contract tests pass, performance baseline not regressed beyond 10%. Release readiness — e2e on Kind/staging including the MVP exit criteria and upgrade-path test, OLM bundle validation + scorecard, no open P0/P1 defects, air-gapped install verified."
+    }
+  ],
+  "obligations": {
+    "strategy": "comprehensive",
+    "strategy_volume": [
+      "Ten to fifteen tests per component.",
+      "Unit, integration, and E2E tests.",
+      "Add performance and security tests when NFRs demand them."
+    ],
+    "scope_floor": [
+      "Meet an 80% line-coverage floor.",
+      "Run the selected tests in CI before merge."
+    ],
+    "combination_rule": "Apply every selected-strategy obligation and every scope-floor obligation; neither replaces the other, and a targeted scope regression may add the narrowest necessary test type beyond the strategy default."
+  },
+  "plan_profile": {
+    "methodology": "custom",
+    "runner_step": "Bootstrap the minimal test runner/configuration and record the exact unit-scoped command.",
+    "runner_ready_before_first_test": true,
+    "testable_layers": [
+      "Data model / database behavior",
+      "Repository / data access",
+      "Business logic",
+      "API / endpoint",
+      "Frontend behavior"
+    ],
+    "steps": [
+      "Project structure and production configuration skeleton.",
+      "Bootstrap the minimal test runner/configuration and record the exact unit-scoped command.",
+      "Custom ordering - Write BDD scenarios before implementing user-facing and security-gate behaviour, and write unit tests after implementing each testable layer.",
+      "Implementation and tests - preserve that exact ordering; do not convert it to layer-local TDD.",
+      "Environment/build configuration.",
+      "Documentation and traceability."
+    ]
+  },
+  "input_sha256": "sha256:36f2cc41e14fc0fc4842d87f8e23201433db969a511e9bae3791da5deafbbb48",
+  "contract_sha256": "sha256:a26171a2022da1168af6edda983c0593408dcd73a1068460cd2f613c21c4c62a"
+}
+```

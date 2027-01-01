@@ -14,6 +14,8 @@ resources:
   - bases/monitoring.platform.io_namespacemappings.yaml
   - bases/monitoring.platform.io_operatorconfigs.yaml
   - bases/monitoring.platform.io_otelcollectors.yaml
+  - bases/monitoring.platform.io_securitypolicyevaluators.yaml
+  - bases/monitoring.platform.io_securitypolicies.yaml
   - bases/monitoring.platform.io_tenants.yaml
   - bases/monitoring.platform.io_upgraderecords.yaml
   - bases/monitoring.platform.io_vulnerabilitygatepolicies.yaml

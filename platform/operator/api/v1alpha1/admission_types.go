@@ -8,13 +8,14 @@ import (
 
 // Admission webhook registration constants (Contract 4, BR4.3).
 const (
-	AdmissionPath              = "/api/v1/admission/validate"
-	OperatorStatusPath         = "/api/v1/operator/status"
-	AdmissionFailurePolicyFail = "Fail"
-	DefaultWebhookTimeout      = 10
-	MaxWebhookTimeout          = 30
-	MinWebhookTimeout          = 1
-	MinWebhookReplicas         = 2
+	AdmissionPath               = "/api/v1/admission/validate"
+	SecurityPolicyAdmissionPath = "/api/v1/admission/security-policy"
+	OperatorStatusPath          = "/api/v1/operator/status"
+	AdmissionFailurePolicyFail  = "Fail"
+	DefaultWebhookTimeout       = 10
+	MaxWebhookTimeout           = 30
+	MinWebhookTimeout           = 1
+	MinWebhookReplicas          = 2
 	// FailClosed is always true: an incomplete evaluation never admits a
 	// workload (project.md Forbidden).
 	FailClosed = true
@@ -65,8 +66,8 @@ func (s AdmissionWebhookRegistrationSpec) Validate() error {
 	if s.Name == "" {
 		return fmt.Errorf("name is required")
 	}
-	if s.Path != AdmissionPath {
-		return fmt.Errorf("path %q is invalid: must be %s", s.Path, AdmissionPath)
+	if s.Path != AdmissionPath && s.Path != SecurityPolicyAdmissionPath {
+		return fmt.Errorf("path %q is invalid: must be %s or %s", s.Path, AdmissionPath, SecurityPolicyAdmissionPath)
 	}
 	if s.FailurePolicy != AdmissionFailurePolicyFail {
 		return fmt.Errorf("failurePolicy %q is invalid: must be Fail (webhooks never fail open)", s.FailurePolicy)

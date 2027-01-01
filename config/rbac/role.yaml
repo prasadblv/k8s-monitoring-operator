@@ -46,7 +46,9 @@ rules:
     verbs: ["get", "list", "watch"]
   - apiGroups: ["monitoring.platform.io"]
     resources: ["admissionwebhookregistrations"]
-    verbs: ["get", "list", "watch"]
+    # U5 SecurityPolicyEngine manages its webhook registrations through
+    # OperatorCore (Contract 4): create/update/patch the registration CRs.
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
   - apiGroups: ["monitoring.platform.io"]
     resources: ["auditdecisionrecords"]
     verbs: ["create", "get", "list", "watch"]
@@ -102,7 +104,18 @@ rules:
     verbs: ["get", "list", "watch"]
   - apiGroups: ["monitoring.platform.io"]
     resources: ["securitypolicies"]
+    # create covers the secure-by-default policy bootstrap (BR3.1); delete is
+    # never granted (policies are user-owned, immutably audited resources).
+    verbs: ["get", "list", "watch", "create"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["securitypolicies/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["securitypolicyevaluators"]
     verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["securitypolicyevaluators/status"]
+    verbs: ["get", "update", "patch"]
   - apiGroups: [""]
     resources: ["nodes"]
     verbs: ["get", "list", "watch"]

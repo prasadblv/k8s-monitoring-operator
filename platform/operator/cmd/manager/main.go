@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-logr/logr"
@@ -43,6 +44,14 @@ import (
 	"monitoring.platform.io/operator-core/internal/observability"
 	"monitoring.platform.io/operator-core/internal/otel"
 	"monitoring.platform.io/operator-core/internal/ports"
+	spaudit "monitoring.platform.io/operator-core/internal/securitypolicy/audit"
+	spcontroller "monitoring.platform.io/operator-core/internal/securitypolicy/controller"
+	spevaluation "monitoring.platform.io/operator-core/internal/securitypolicy/evaluation"
+	spmetrics "monitoring.platform.io/operator-core/internal/securitypolicy/metrics"
+	spspi "monitoring.platform.io/operator-core/internal/securitypolicy/spi"
+	spbuiltin "monitoring.platform.io/operator-core/internal/securitypolicy/spi/builtin"
+	spstatus "monitoring.platform.io/operator-core/internal/securitypolicy/status"
+	spwebhook "monitoring.platform.io/operator-core/internal/securitypolicy/webhook"
 	"monitoring.platform.io/operator-core/internal/serve"
 	"monitoring.platform.io/operator-core/internal/tenancy"
 )
@@ -81,6 +90,7 @@ type Options struct {
 	Environment            string
 	ReplicaID              string
 	AuditRetentionDays     int
+	AuditCompaction        bool
 	UseCertManager         bool
 	WebhookTimeoutSeconds  int
 	AdmissionCacheTTL      time.Duration
@@ -125,6 +135,7 @@ func parseFlags() Options {
 	flag.StringVar(&opts.Environment, "environment", envDefault("DEPLOYMENT_ENVIRONMENT", "on-prem"), "deployment environment label")
 	flag.StringVar(&opts.ReplicaID, "replica-id", envDefault("POD_NAME", ""), "stable replica id for audit segment chains")
 	flag.IntVar(&opts.AuditRetentionDays, "audit-retention-days", audit.MinRetentionDays, "audit record retention in days (minimum 90)")
+	flag.BoolVar(&opts.AuditCompaction, "audit-compaction", false, "run one-shot U5 audit chain compaction (marker-based) and exit")
 	flag.BoolVar(&opts.UseCertManager, "use-cert-manager", false, "use cert-manager-managed certificate secret instead of self-managed rotation")
 	flag.IntVar(&opts.WebhookTimeoutSeconds, "webhook-timeout-seconds", v1alpha1.DefaultWebhookTimeout, "admission webhook timeoutSeconds (max 30)")
 	flag.DurationVar(&opts.AdmissionCacheTTL, "admission-cache-ttl", 30*time.Second, "bounded admission decision cache TTL")
@@ -188,8 +199,14 @@ func run() error {
 	if opts.Mode == "tenant-query-proxy" {
 		return runTenantQueryProxy(ctx, opts, scheme, cfg, logger)
 	}
+	if opts.Mode == "security-policy-webhook" {
+		return runSecurityPolicyWebhook(ctx, opts, scheme, cfg, logger, metrics)
+	}
+	if opts.AuditCompaction {
+		return runAuditCompaction(ctx, opts, scheme, cfg, logger)
+	}
 	if opts.Mode != "" && opts.Mode != "manager" {
-		return fmt.Errorf("unsupported --mode %q (expected manager, tenant-query-proxy or offline-broker)", opts.Mode)
+		return fmt.Errorf("unsupported --mode %q (expected manager, tenant-query-proxy, offline-broker or security-policy-webhook)", opts.Mode)
 	}
 
 	if !opts.EnableControllers {
@@ -223,6 +240,182 @@ func buildHandler(opts Options, logger logr.Logger, metrics *observability.Metri
 	}
 	handler.SetStatusProvider(projector)
 	return handler
+}
+
+// newSecurityPolicySPIRegistry builds the U5 SPI registry with the four
+// compiled-in evaluators registered at startup (plan Task 6.1, BR4.1).
+func newSecurityPolicySPIRegistry() (*spspi.Registry, error) {
+	registry := spspi.NewRegistry()
+	for _, evaluator := range []spspi.Evaluator{
+		spbuiltin.NewPodSecurityEvaluator(),
+		spbuiltin.NewWorkloadAdmissionEvaluator(),
+		spbuiltin.NewRegistryAllowlistEvaluator(),
+		spbuiltin.NewImageProvenanceEvaluator(),
+	} {
+		if err := registry.RegisterBuiltin(evaluator); err != nil {
+			return nil, fmt.Errorf("register built-in evaluator %s: %w", evaluator.Name(), err)
+		}
+	}
+	return registry, nil
+}
+
+// newSecurityPolicyPipeline assembles the U5 evaluation pipeline (cache, SPI
+// router, fail-closed wrapper, tenant rate limiter) from the resolved
+// OperatorConfig section.
+func newSecurityPolicyPipeline(ctx context.Context, logger logr.Logger, cl client.Client, registry *spspi.Registry) (*spevaluation.Pipeline, error) {
+	cfg, err := spcontroller.ResolvedSecurityPolicyEngineConfig(ctx, spcontroller.KubeConfigProvider{Client: cl, Name: spcontroller.DefaultOperatorConfigName})
+	if err != nil {
+		logger.Error(err, "securityPolicyEngine config unreadable; using defaults")
+	}
+	cache := spevaluation.NewPolicyCache(spevaluation.CacheOptions{Capacity: 1000})
+	router := spevaluation.NewRouter(registry)
+	var defaultTimeout time.Duration
+	var rate spevaluation.RateLimitOptions
+	if cfg != nil && cfg.Evaluation != nil {
+		defaultTimeout = time.Duration(cfg.Evaluation.DefaultTimeoutSeconds) * time.Second
+		rate = spevaluation.RateLimitOptions{
+			Mode: cfg.Evaluation.RateLimitMode,
+			Now:  time.Now,
+		}
+		if cfg.Evaluation.TenantRateLimitPerSecond > 0 {
+			rate.RatePerSecond = float64(cfg.Evaluation.TenantRateLimitPerSecond)
+		}
+		if cfg.Evaluation.TenantRateLimitBurst > 0 {
+			rate.Burst = int(cfg.Evaluation.TenantRateLimitBurst)
+		}
+	}
+	wrapper := spevaluation.NewFailClosedWrapper(spevaluation.WrapperOptions{
+		Router:         router,
+		DefaultTimeout: defaultTimeout,
+	})
+	return spevaluation.NewPipeline(spevaluation.PipelineOptions{
+		Cache:    cache,
+		Registry: registry,
+		Wrapper:  wrapper,
+		Limiter:  spevaluation.NewTenantRateLimiter(rate),
+		Clock:    ports.RealClock{},
+	}), nil
+}
+
+// securityPolicyEngineRuntime is the manager-side U5 runnable: secure-by-default
+// bootstrap, initial policy cache sync, periodic cache resync and the SPI
+// health check loop (plan Tasks 4.1, 6.1; BR3.1).
+type securityPolicyEngineRuntime struct {
+	client    client.Client
+	cache     *spevaluation.PolicyCache
+	registry  *spspi.Registry
+	metrics   *spmetrics.Metrics
+	clusterID string
+	log       logr.Logger
+}
+
+// Start implements manager.Runnable. It runs after leader election.
+func (r *securityPolicyEngineRuntime) Start(ctx context.Context) error {
+	configProvider := spcontroller.KubeConfigProvider{Client: r.client, Name: spcontroller.DefaultOperatorConfigName}
+	cfg, err := spcontroller.ResolvedSecurityPolicyEngineConfig(ctx, configProvider)
+	if err != nil {
+		r.log.Error(err, "securityPolicyEngine config unreadable; using defaults")
+	}
+	// BR3.1: secure-by-default policies are created at install time; existing
+	// policies are never overwritten.
+	if created, err := spcontroller.EnsureDefaultPolicies(ctx, r.client, cfg); err != nil {
+		r.log.Error(err, "secure-by-default policy bootstrap failed")
+	} else if len(created) > 0 {
+		r.log.Info("created secure-by-default security policies", "policies", strings.Join(created, ","))
+	}
+	// Initial cache sync + periodic resync (plan Task 4.1).
+	if err := spcontroller.SyncPolicyCache(ctx, r.client, r.cache); err != nil {
+		r.log.Error(err, "initial security policy cache sync failed")
+	}
+	resyncCtx, resyncCancel := context.WithCancel(ctx)
+	defer resyncCancel()
+	go func() {
+		_ = spcontroller.RunPolicyCacheResync(resyncCtx, r.client, r.cache, spcontroller.DefaultPolicyCacheResyncPeriod, r.log)
+	}()
+	// SPI health check loop (spec §8.4, BR4.4).
+	interval := spspi.DefaultHealthCheckInterval
+	if cfg != nil && cfg.SPI != nil && cfg.SPI.HealthCheckIntervalSeconds > 0 {
+		interval = time.Duration(cfg.SPI.HealthCheckIntervalSeconds) * time.Second
+	}
+	healthLoop := spspi.NewHealthLoop(r.registry, interval)
+	if r.metrics != nil {
+		healthLoop.SetObserver(r.metrics)
+	}
+	go func() {
+		if err := healthLoop.Run(ctx); err != nil && ctx.Err() == nil {
+			r.log.Error(err, "SPI health loop stopped")
+		}
+	}()
+	// Record active policy counts for the gauges (spec §8.1).
+	if r.metrics != nil {
+		counts := map[string]float64{}
+		for _, p := range r.cache.ListActive() {
+			counts[string(p.Spec.Scope)+"|"+string(p.Spec.Kind)]++
+		}
+		for key, n := range counts {
+			scope, kind, _ := strings.Cut(key, "|")
+			r.metrics.SetActivePolicies(scope, kind, n)
+		}
+	}
+	r.log.Info("security policy engine runtime started", "clusterId", r.clusterID)
+	return nil
+}
+
+// setupSecurityPolicyEngine wires the U5 SecurityPolicyEngine controllers and
+// runtime into the manager (plan Tasks 2.1-2.3).
+func setupSecurityPolicyEngine(ctx context.Context, mgr ctrl.Manager, opts Options, logger logr.Logger, cl client.Client, directClient client.Client) error {
+	registry, err := newSecurityPolicySPIRegistry()
+	if err != nil {
+		return err
+	}
+	pipeline, err := newSecurityPolicyPipeline(ctx, logger, cl, registry)
+	if err != nil {
+		return err
+	}
+	u5Metrics := spmetrics.DefaultMetrics()
+	configProvider := spcontroller.KubeConfigProvider{Client: cl, Name: spcontroller.DefaultOperatorConfigName}
+	registration := &spcontroller.RegistrationManager{
+		Client:      directClient,
+		CABundleRef: spcontroller.StaticCABundleRef(spcontroller.DefaultSecurityPolicyCABundleRef),
+	}
+	if err := (&spcontroller.SecurityPolicyReconciler{
+		Client:       cl,
+		Cache:        pipeline.Cache(),
+		Registration: registration,
+		Config:       configProvider,
+		Clock:        ports.RealClock{},
+		Log:          logger.WithName("securitypolicy"),
+	}).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("setup SecurityPolicy controller: %w", err)
+	}
+	if err := (&spcontroller.SecurityPolicyEvaluatorReconciler{
+		Client:   cl,
+		Registry: registry,
+		Clock:    ports.RealClock{},
+		Log:      logger.WithName("securitypolicyevaluator"),
+	}).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("setup SecurityPolicyEvaluator controller: %w", err)
+	}
+	if err := (&spcontroller.WebhookRegistrationReconciler{
+		Client:       cl,
+		Registration: registration,
+		Config:       configProvider,
+		Clock:        ports.RealClock{},
+		Log:          logger.WithName("securitypolicy-webhook-registration"),
+	}).SetupWithManager(mgr); err != nil {
+		return fmt.Errorf("setup security policy webhook registration controller: %w", err)
+	}
+	if err := mgr.Add(&securityPolicyEngineRuntime{
+		client:    directClient,
+		cache:     pipeline.Cache(),
+		registry:  registry,
+		metrics:   u5Metrics,
+		clusterID: opts.ClusterID,
+		log:       logger.WithName("securitypolicy-runtime"),
+	}); err != nil {
+		return fmt.Errorf("add security policy engine runtime: %w", err)
+	}
+	return nil
 }
 
 func buildCertManager(opts Options, logger logr.Logger, metrics *observability.Metrics, cl client.Client, canRotate func() bool) (*certs.Manager, error) {
@@ -861,6 +1054,13 @@ func runManager(ctx context.Context, opts Options, scheme *runtime.Scheme, cfg *
 		}
 	}
 
+	// U5 SecurityPolicyEngine: SecurityPolicy/SecurityPolicyEvaluator/
+	// webhook-registration controllers, secure-by-default bootstrap, policy
+	// cache sync/resync and the SPI health check loop.
+	if err := setupSecurityPolicyEngine(ctx, mgr, opts, logger, cl, directClient); err != nil {
+		return fmt.Errorf("setup security policy engine: %w", err)
+	}
+
 	// Health checks are also registered for environments using the manager's
 	// own probe server.
 	_ = mgr.AddHealthzCheck("healthz", healthz.Ping)
@@ -959,6 +1159,213 @@ func runWebhookOnly(ctx context.Context, opts Options, scheme *runtime.Scheme, c
 		}
 		return nil
 	}
+}
+
+// runAuditCompaction runs one marker-based compaction sweep over the U5
+// audit chain and exits (plan Task 12.1, invoked by the daily
+// security-policy-audit-compaction CronJob). Anchors older than the retention
+// are marked compacted; no anchor is ever deleted or re-anchored (BR5.3).
+func runAuditCompaction(ctx context.Context, opts Options, scheme *runtime.Scheme, cfg *rest.Config, logger logr.Logger) error {
+	cl, err := client.New(cfg, client.Options{Scheme: scheme})
+	if err != nil {
+		return fmt.Errorf("create Kubernetes client: %w", err)
+	}
+	retentionDays := opts.AuditRetentionDays
+	if retentionDays <= 0 {
+		retentionDays = int(spaudit.DefaultRetentionDays)
+	}
+	compactor := spaudit.NewKubeChainCompactor(time.Duration(retentionDays)*24*time.Hour, cl)
+	result, err := compactor.Compact(ctx)
+	if err != nil {
+		return fmt.Errorf("audit chain compaction failed: %w", err)
+	}
+	logger.Info("audit chain compaction completed",
+		"scanned", result.Scanned, "marked", result.Marked, "errors", len(result.Errors),
+		"retentionDays", retentionDays)
+	for _, compactionErr := range result.Errors {
+		logger.Error(compactionErr, "anchor compaction marker update failed")
+	}
+	if len(result.Errors) > 0 {
+		return fmt.Errorf("audit chain compaction completed with %d anchor errors", len(result.Errors))
+	}
+	return nil
+}
+
+// namespaceTenantResolver maps namespaces to tenant IDs through
+// NamespaceMapping CRs (U2), refreshing the mapping at most every ttl.
+type namespaceTenantResolver struct {
+	cl      client.Client
+	mu      sync.Mutex
+	mapping map[string]string
+	fetched time.Time
+	ttl     time.Duration
+	now     func() time.Time
+}
+
+func newNamespaceTenantResolver(cl client.Client) *namespaceTenantResolver {
+	return &namespaceTenantResolver{
+		cl:      cl,
+		mapping: map[string]string{},
+		ttl:     10 * time.Second,
+		now:     func() time.Time { return time.Now().UTC() },
+	}
+}
+
+// Resolve reports the tenant ID owning the namespace; ok=false means the
+// namespace has no tenant mapping (cluster-scoped policies still evaluate).
+func (r *namespaceTenantResolver) Resolve(namespace string) (string, bool) {
+	if r == nil || r.cl == nil || namespace == "" {
+		return "", false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.fetched.IsZero() || r.now().Sub(r.fetched) >= r.ttl {
+		list := &v1alpha1.NamespaceMappingList{}
+		if err := r.cl.List(context.Background(), list); err == nil {
+			mapping := make(map[string]string, len(list.Items))
+			for i := range list.Items {
+				m := list.Items[i]
+				if m.Spec.Namespace != "" && m.Spec.TenantId != "" {
+					mapping[m.Spec.Namespace] = m.Spec.TenantId
+				}
+			}
+			r.mapping = mapping
+			r.fetched = r.now()
+		}
+	}
+	tenant, ok := r.mapping[namespace]
+	return tenant, ok
+}
+
+// runSecurityPolicyWebhook runs the U5 SecurityPolicyEngine admission webhook
+// as an independent deployment (--mode=security-policy-webhook): the
+// validating/mutating admission endpoint (Contract 4), the Contract 5 SPI
+// evaluation endpoint, the Contract 11 status endpoint, the CRD validating
+// webhooks and health/metrics. TLS is served from the U5 webhook certificate
+// (security-policy-engine-webhook-tls, cert-manager managed).
+func runSecurityPolicyWebhook(ctx context.Context, opts Options, scheme *runtime.Scheme, cfg *rest.Config, logger logr.Logger, metrics *observability.Metrics) error {
+	cl, err := client.New(cfg, client.Options{Scheme: scheme})
+	if err != nil {
+		return fmt.Errorf("create Kubernetes client: %w", err)
+	}
+	registry, err := newSecurityPolicySPIRegistry()
+	if err != nil {
+		return err
+	}
+	pipeline, err := newSecurityPolicyPipeline(ctx, logger, cl, registry)
+	if err != nil {
+		return err
+	}
+	// Initial policy cache sync + periodic resync (plan Task 4.1).
+	if err := spcontroller.SyncPolicyCache(ctx, cl, pipeline.Cache()); err != nil {
+		logger.Error(err, "initial security policy cache sync failed")
+	}
+	go func() {
+		_ = spcontroller.RunPolicyCacheResync(ctx, cl, pipeline.Cache(), spcontroller.DefaultPolicyCacheResyncPeriod, logger.WithName("securitypolicy-cache-resync"))
+	}()
+
+	// Audit chain: every decision is written as an AuditAnchor; chain heads
+	// are recovered from persisted anchors on startup (plan Task 7.2).
+	auditWriter := spaudit.NewWriter(spaudit.WriterOptions{
+		AnchorSink: spaudit.AnchorWriterFunc(func(ctx context.Context, anchor *v1alpha1.AuditAnchor) error {
+			return cl.Create(ctx, anchor)
+		}),
+		Clock: func() time.Time { return time.Now().UTC() },
+	})
+	anchorList := &v1alpha1.AuditAnchorList{}
+	if err := cl.List(ctx, anchorList); err != nil {
+		logger.Error(err, "audit chain recovery list failed; starting with empty chain heads")
+	} else {
+		auditWriter.RecoverChainsFromAnchors(anchorList.Items)
+	}
+
+	// Contract 25 async publishing. The publisher is transport-agnostic: the
+	// Strimzi Kafka producer is wired at deploy time (the approved plan names
+	// no Kafka client library), so until a DecisionProducer is injected the
+	// publisher routes through its retry/DLQ path and never blocks admission.
+	asyncPublisher := spstatus.NewAsyncPublisher(spstatus.AsyncPublisherOptions{
+		Observer: spmetrics.DefaultMetrics(),
+	})
+	go asyncPublisher.Start(ctx)
+
+	u5Server := spwebhook.NewServer(spwebhook.ServerOptions{
+		Pipeline:       pipeline,
+		Cache:          pipeline.Cache(),
+		Registry:       registry,
+		DecisionSink:   auditWriter,
+		Async:          asyncPublisher,
+		TenantResolver: newNamespaceTenantResolver(cl).Resolve,
+		Clock:          ports.RealClock{},
+		ClusterID:      opts.ClusterID,
+		Metrics:        spmetrics.DefaultMetrics(),
+	})
+	u5Server.SetReady(true)
+
+	certMgr, err := buildSecurityPolicyWebhookCertManager(opts, metrics, cl)
+	if err != nil {
+		return err
+	}
+	if _, err := certMgr.Ensure(ctx); err != nil {
+		logger.Error(err, "initial U5 webhook certificate ensure failed; server will retry and stay fail-closed")
+	}
+	tlsSrv := &serve.TLSHandlerServer{
+		Addr:    opts.WebhookAddr,
+		Handler: u5Server.Handler(),
+		Certs:   certMgr,
+		Metrics: metrics,
+		Log:     logger.WithName("security-policy-webhook-server"),
+	}
+	internal := &serve.InternalServer{
+		Addr:    opts.MetricsAddr,
+		Metrics: promhttp.Handler(),
+		Readiness: func(context.Context) error {
+			if !certMgr.Ready() {
+				return fmt.Errorf("U5 webhook certificate not ready")
+			}
+			return nil
+		},
+		Log: logger.WithName("security-policy-internal-server"),
+	}
+	errCh := make(chan error, 2)
+	go func() { errCh <- tlsSrv.Start(ctx) }()
+	go func() { errCh <- internal.Start(ctx) }()
+	select {
+	case <-ctx.Done():
+		return nil
+	case err := <-errCh:
+		if err != nil {
+			return fmt.Errorf("security policy webhook process failed: %w", err)
+		}
+		return nil
+	}
+}
+
+// buildSecurityPolicyWebhookCertManager builds the U5 webhook serving
+// certificate manager (security-policy-engine-webhook-tls). cert-manager
+// issues and renews it in-cluster; no external ACME is required (air-gap
+// compatible, plan Task 10.2).
+func buildSecurityPolicyWebhookCertManager(opts Options, metrics *observability.Metrics, cl client.Client) (*certs.Manager, error) {
+	serviceName := "security-policy-engine-webhook"
+	namespace := opts.OperatorNamespace
+	if namespace == "" {
+		namespace = "monitoring-system"
+	}
+	extraDNS := []string{
+		serviceName + "." + namespace + ".svc",
+		serviceName + "." + namespace + ".svc.cluster.local",
+	}
+	return certs.NewManager(certs.Options{
+		Name:               "security-policy-engine-webhook-tls",
+		ServiceName:        serviceName,
+		Namespace:          namespace,
+		DNSNames:           extraDNS,
+		Clock:              ports.RealClock{},
+		Store:              certs.NewKubeStore(cl, namespace),
+		Metrics:            metrics,
+		UseCertManager:     opts.UseCertManager,
+		CertManagerPresent: certs.DetectCertManager(cl),
+		CanRotate:          func() bool { return false },
+	})
 }
 
 // proxyRuntimeConfig is the mounted TenantQueryProxy ConfigMap

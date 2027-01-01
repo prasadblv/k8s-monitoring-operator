@@ -45,8 +45,37 @@ spec:
                 description: AnchorId uniquely identifies the anchor.
                 minLength: 1
                 type: string
+              anchorUid:
+                description: |-
+                  AnchorUid is the U5 audit chain anchor identifier (UUIDv7); when unset
+                  it defaults to AnchorId.
+                type: string
+              clusterId:
+                description: ClusterId is the ManagedCluster UID.
+                type: string
+              compacted:
+                description: Compacted marks an anchor retained but compacted by the
+                  compaction job.
+                type: boolean
+              compactedAt:
+                description: CompactedAt is when the anchor was marked compacted.
+                format: date-time
+                type: string
+              decisionUid:
+                description: DecisionUid references the PolicyDecision this anchor
+                  records.
+                type: string
               headDigest:
                 description: HeadDigest is the digest of the entry at SegmentSequence.
+                type: string
+              payloadHash:
+                description: PayloadHash is the SHA-256 hash of the PolicyDecision
+                  payload.
+                type: string
+              prevHash:
+                description: |-
+                  PrevHash is the SHA-256 chain link to the previous anchor (empty for
+                  the genesis anchor).
                 type: string
               replicaId:
                 description: ReplicaId is the sealed replica segment.
@@ -55,6 +84,11 @@ spec:
                 description: SegmentSequence is the sealed segment position.
                 format: int64
                 minimum: 1
+                type: integer
+              sequence:
+                description: Sequence is the monotonic chain sequence per (tenantId,
+                  clusterId).
+                format: int64
                 type: integer
               signature:
                 description: Signature is the signature over the canonical anchor
@@ -66,6 +100,13 @@ spec:
                 type: string
               signedBy:
                 description: SignedBy identifies the signer (leader instance).
+                type: string
+              tenantId:
+                description: TenantId is the tenant UID or "cluster".
+                type: string
+              timestamp:
+                description: Timestamp is assigned by the AuditWriter at write time.
+                format: date-time
                 type: string
             required:
             - anchorId

@@ -1,0 +1,13 @@
+# U5 SecurityPolicyEngine cert-manager ClusterIssuer (plan Task 10.2).
+#
+# Self-signed root CA issued in-cluster; no ACME and no external dependency,
+# so the platform works fully air-gapped. The issuer CA is stored by
+# cert-manager in the monitoring-system namespace.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: security-policy-engine-selfsigned
+  labels:
+    monitoring.platform.io/component: security-policy-engine
+spec:
+  selfSigned: {}

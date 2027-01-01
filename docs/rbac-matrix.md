@@ -23,7 +23,7 @@ Format: `| Component | apiGroup/resource | Verbs | Scope | Resource names |`.
 | manager | monitoring.platform.io/upgraderecords | get,list,watch | cluster | - |
 | manager | monitoring.platform.io/upgraderecords/status | get,update,patch | cluster | - |
 | manager | monitoring.platform.io/crdversions | get,list,watch | cluster | - |
-| manager | monitoring.platform.io/admissionwebhookregistrations | get,list,watch | cluster | - |
+| manager | monitoring.platform.io/admissionwebhookregistrations | get,list,watch,create,update,patch | cluster | - |
 | manager | monitoring.platform.io/auditdecisionrecords | create,get,list,watch | cluster | - |
 | manager | monitoring.platform.io/auditanchors | create,get,list,watch | cluster | - |
 | manager | monitoring.platform.io/tenants | get,list,watch,update,patch | cluster | - |
@@ -41,7 +41,10 @@ Format: `| Component | apiGroup/resource | Verbs | Scope | Resource names |`.
 | manager | monitoring.platform.io/batchjobs | get,list,watch,create,update,patch,delete | cluster | - |
 | manager | monitoring.platform.io/batchjobs/status | get,update,patch | cluster | - |
 | manager | monitoring.platform.io/vulnerabilitygatepolicies | get,list,watch | cluster | - |
-| manager | monitoring.platform.io/securitypolicies | get,list,watch | cluster | - |
+| manager | monitoring.platform.io/securitypolicies | get,list,watch,create | cluster | - |
+| manager | monitoring.platform.io/securitypolicies/status | get,update,patch | cluster | - |
+| manager | monitoring.platform.io/securitypolicyevaluators | get,list,watch | cluster | - |
+| manager | monitoring.platform.io/securitypolicyevaluators/status | get,update,patch | cluster | - |
 | manager | core/nodes | get,list,watch | cluster | - |
 | manager | core/namespaces | get,list,watch | cluster | - |
 | manager | core/pods | get,list,watch | cluster | - |

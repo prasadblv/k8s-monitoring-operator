@@ -1,0 +1,9 @@
+# OPT-IN overlay: apply only on clusters where cert-manager CRDs are
+# installed (the U5 webhook/SPI/Kafka certificates are cert-manager managed).
+# Not referenced by config/default so installations without cert-manager are
+# unaffected.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - clusterissuer.yaml
+  - certificates.yaml

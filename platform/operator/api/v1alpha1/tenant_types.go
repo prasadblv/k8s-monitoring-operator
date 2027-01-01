@@ -89,9 +89,8 @@ type TenantRBACBinding struct {
 
 // TenantSpec is the Tenant CRD spec (Contract 1).
 type TenantSpec struct {
-	// Namespaces must be non-empty and unique.
+	// Namespaces must be non-empty and unique (enforced by webhook validation).
 	// +kubebuilder:validation:MinItems=1
-	// +kubebuilder:validation:UniqueItems=true
 	Namespaces []string `json:"namespaces"`
 	// +optional
 	Quotas *TenantQuotas `json:"quotas,omitempty"`

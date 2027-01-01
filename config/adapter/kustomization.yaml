@@ -1,0 +1,8 @@
+# OPT-IN overlay: external SPI adapter deployments. Apply only the adapters
+# enabled in securityPolicyEngine.spi (opaGatekeeper / kyverno, both default
+# false). Not referenced by config/default.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - opa-gatekeeper-adapter.yaml
+  - kyverno-adapter.yaml

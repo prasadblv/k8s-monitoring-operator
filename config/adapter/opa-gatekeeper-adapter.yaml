@@ -1,0 +1,113 @@
+# OPA Gatekeeper SPI adapter deployment (plan Task 12.3, Task 6.3).
+#
+# OPT-IN: deployed only when securityPolicyEngine.spi.opaGatekeeper.enabled is
+# true. The adapter exposes the SPI evaluation API (POST /evaluate,
+# GET /health) that the SecurityPolicyEngine external adapter client calls
+# over mTLS. Resource profile: requests cpu 100m / memory 256Mi, limits cpu
+# 500m / memory 512Mi. HPA scales 2-10 replicas at 70% CPU.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: security-policy-adapter-opa-gatekeeper
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine-adapter
+    monitoring.platform.io/adapter: opa-gatekeeper
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      monitoring.platform.io/component: security-policy-engine-adapter
+      monitoring.platform.io/adapter: opa-gatekeeper
+  template:
+    metadata:
+      labels:
+        monitoring.platform.io/component: security-policy-engine-adapter
+        monitoring.platform.io/adapter: opa-gatekeeper
+    spec:
+      serviceAccountName: security-policy-adapter-opa-gatekeeper
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: opa-gatekeeper-adapter
+          # Air-gap compatible: image pinned by digest, injected by the
+          # distribution packager; no latest tags.
+          image: registry.local/platform/security-policy-adapter-opa-gatekeeper@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          ports:
+            - name: https
+              containerPort: 8443
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: https
+              scheme: HTTPS
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: https
+              scheme: HTTPS
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/adapter/tls
+              readOnly: true
+      volumes:
+        - name: tls
+          secret:
+            secretName: security-policy-engine-spi-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: security-policy-adapter-opa-gatekeeper
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine-adapter
+    monitoring.platform.io/adapter: opa-gatekeeper
+spec:
+  selector:
+    monitoring.platform.io/component: security-policy-engine-adapter
+    monitoring.platform.io/adapter: opa-gatekeeper
+  ports:
+    - name: https
+      port: 8443
+      targetPort: https
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: security-policy-adapter-opa-gatekeeper
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine-adapter
+    monitoring.platform.io/adapter: opa-gatekeeper
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: security-policy-adapter-opa-gatekeeper
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

@@ -1,0 +1,315 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: securitypolicies.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: SecurityPolicy
+    listKind: SecurityPolicyList
+    plural: securitypolicies
+    shortNames:
+    - sp
+    singular: securitypolicy
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.kind
+      name: Kind
+      type: string
+    - jsonPath: .spec.scope
+      name: Scope
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: SecurityPolicySpec is the declarative security policy specification.
+            properties:
+              allowIncompleteCheck:
+                default: false
+                description: |-
+                  AllowIncompleteCheck permits admission when evaluation cannot complete.
+                  Only settable by security-policy-admin/cluster-admin principals.
+                type: boolean
+              decisionMode:
+                default: Enforce
+                description: DecisionMode is Enforce (default), Audit or Warn.
+                enum:
+                - Enforce
+                - Audit
+                - Warn
+                type: string
+              kind:
+                description: PolicyKind selects the policy evaluation variant.
+                enum:
+                - PodSecurity
+                - WorkloadAdmission
+                - RegistryAllowlist
+                - ImageProvenance
+                - Custom
+                type: string
+              priority:
+                default: 100
+                description: Priority orders evaluation (lower is earlier; default
+                  100).
+                format: int32
+                minimum: 0
+                type: integer
+              scope:
+                description: PolicyScope selects tenant or cluster scope.
+                enum:
+                - Tenant
+                - Cluster
+                type: string
+              spec:
+                description: |-
+                  PolicySpec is the polymorphic kind-specific policy configuration. Exactly
+                  one variant matching the policy kind must be set.
+                properties:
+                  custom:
+                    description: CustomSpec configures an SPI-backed evaluator.
+                    properties:
+                      config:
+                        additionalProperties:
+                          type: string
+                        type: object
+                      evaluatorRef:
+                        type: string
+                      timeoutSeconds:
+                        description: TimeoutSeconds bounds evaluation (default 5,
+                          max 30).
+                        format: int32
+                        maximum: 30
+                        minimum: 1
+                        type: integer
+                    required:
+                    - evaluatorRef
+                    type: object
+                  imageProvenance:
+                    description: ImageProvenanceSpec configures signature and provenance
+                      verification.
+                    properties:
+                      allowUnsigned:
+                        type: boolean
+                      requireSignatures:
+                        type: boolean
+                      transparencyLog:
+                        type: boolean
+                      trustedRootRefs:
+                        description: TrustedRootRefs references ConfigMaps holding
+                          trusted roots (root.pem/root.pub).
+                        items:
+                          type: string
+                        type: array
+                    required:
+                    - requireSignatures
+                    type: object
+                  podSecurity:
+                    description: PodSecuritySpec configures Pod Security Standards
+                      evaluation.
+                    properties:
+                      exemptions:
+                        description: |-
+                          Exemptions lists namespaces, runtime classes or namespace labels exempt
+                          from evaluation.
+                        items:
+                          type: string
+                        type: array
+                      level:
+                        description: Level is restricted, baseline or privileged.
+                        enum:
+                        - restricted
+                        - baseline
+                        - privileged
+                        type: string
+                      version:
+                        description: Version optionally pins the PSS version.
+                        type: string
+                    required:
+                    - level
+                    type: object
+                  registryAllowlist:
+                    description: RegistryAllowlistSpec constrains container image
+                      registries.
+                    properties:
+                      allowEmpty:
+                        description: AllowEmpty permits images without an explicit
+                          registry prefix.
+                        type: boolean
+                      allowlist:
+                        description: Allowlist contains allowed registry hostnames
+                          (wildcard *.domain supported).
+                        items:
+                          type: string
+                        type: array
+                      denylist:
+                        description: Denylist takes precedence over Allowlist.
+                        items:
+                          type: string
+                        type: array
+                    type: object
+                  workloadAdmission:
+                    description: WorkloadAdmissionSpec is a list of workload constraints.
+                    properties:
+                      rules:
+                        items:
+                          description: AdmissionRule is one workload admission constraint.
+                          properties:
+                            fieldPath:
+                              description: FieldPath is a JSONPath-like path into
+                                the workload object.
+                              type: string
+                            message:
+                              description: Message is the denial reason.
+                              type: string
+                            operator:
+                              description: Operator is one of Equals, NotEquals, In,
+                                NotIn, Exists, NotExists, Regex.
+                              enum:
+                              - Equals
+                              - NotEquals
+                              - In
+                              - NotIn
+                              - Exists
+                              - NotExists
+                              - Regex
+                              type: string
+                            values:
+                              description: Values are the expected values for the
+                                operator.
+                              items:
+                                type: string
+                              type: array
+                          required:
+                          - fieldPath
+                          - message
+                          - operator
+                          type: object
+                        minItems: 1
+                        type: array
+                    required:
+                    - rules
+                    type: object
+                type: object
+              tenantRef:
+                description: TenantRef is the Tenant UID when scope=Tenant.
+                type: string
+              version:
+                description: |-
+                  Version is a monotonically increasing policy version for optimistic
+                  locking and cache invalidation.
+                type: string
+            required:
+            - decisionMode
+            - kind
+            - priority
+            - scope
+            - spec
+            type: object
+            x-kubernetes-validations:
+            - message: tenantRef is required when scope is Tenant
+              rule: self.scope != 'Tenant' || (has(self.tenantRef) && size(self.tenantRef)
+                > 0)
+            - message: tenantRef must be empty when scope is Cluster
+              rule: self.scope != 'Cluster' || !has(self.tenantRef) || size(self.tenantRef)
+                == 0
+          status:
+            description: SecurityPolicyStatus reports observed policy lifecycle state.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              evaluationCount:
+                format: int64
+                type: integer
+              lastEvaluatedAt:
+                format: date-time
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                description: PolicyPhase is the lifecycle phase of a SecurityPolicy.
+                enum:
+                - Pending
+                - Active
+                - Suspended
+                - Failed
+                - Deleting
+                type: string
+              policyUid:
+                description: PolicyUid is the generated UUIDv7 identifier.
+                type: string
+              webhookRegistered:
+                type: boolean
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

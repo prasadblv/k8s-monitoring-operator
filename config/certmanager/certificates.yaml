@@ -1,0 +1,99 @@
+# U5 SecurityPolicyEngine certificates (plan Task 10.2).
+#
+# cert-manager issues and renews all certificates in-cluster (self-signed
+# ClusterIssuer, no ACME — air-gap compatible). Renewal starts 30 days before
+# expiry; the webhook reloads rotated material through projected volumes, so
+# no pod restart is required. The audit chain needs no certificate (it uses
+# the Kubernetes API TLS).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: security-policy-engine-webhook-tls
+  namespace: monitoring-system
+  labels:
+    app: security-policy-engine-webhook
+    monitoring.platform.io/component: security-policy-engine
+spec:
+  secretName: security-policy-engine-webhook-tls
+  issuerRef:
+    name: security-policy-engine-selfsigned
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  duration: 2160h # 90 days
+  renewBefore: 720h # 30 days
+  keyUsages:
+    - digital signature
+    - key encipherment
+    - server auth
+  usages:
+    - server auth
+  dnsNames:
+    - security-policy-engine-webhook.monitoring-system.svc
+    - security-policy-engine-webhook.monitoring-system.svc.cluster.local
+---
+# SPI mTLS certificate: presented by external SPI adapters when calling the
+# SecurityPolicyEngine SPI evaluation endpoint, and by the engine when calling
+# adapters that require client verification.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: security-policy-engine-spi-tls
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine
+spec:
+  secretName: security-policy-engine-spi-tls
+  issuerRef:
+    name: security-policy-engine-selfsigned
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  duration: 2160h # 90 days
+  renewBefore: 720h # 30 days
+  keyUsages:
+    - digital signature
+    - key encipherment
+    - client auth
+    - server auth
+  usages:
+    - client auth
+    - server auth
+  dnsNames:
+    - security-policy.monitoring-system.svc
+    - security-policy.monitoring-system.svc.cluster.local
+---
+# Strimzi Kafka client/server TLS for Contract 25 async publishing.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: strimzi-kafka-tls
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine
+spec:
+  secretName: strimzi-kafka-tls
+  issuerRef:
+    name: security-policy-engine-selfsigned
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  duration: 2160h # 90 days
+  renewBefore: 720h # 30 days
+  keyUsages:
+    - digital signature
+    - key encipherment
+    - server auth
+    - client auth
+  usages:
+    - server auth
+    - client auth
+  dnsNames:
+    - monitoring-kafka-brokers.monitoring-system.svc
+    - monitoring-kafka-brokers.monitoring-system.svc.cluster.local

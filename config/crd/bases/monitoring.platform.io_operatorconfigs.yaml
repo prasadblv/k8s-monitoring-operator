@@ -73,6 +73,436 @@ spec:
                 - degraded
                 - uninstall
                 type: string
+              securityPolicyEngine:
+                description: SecurityPolicyEngine configures the U5 SecurityPolicyEngine.
+                properties:
+                  adapterResources:
+                    description: SecurityPolicyAdapterResourcesConfig configures component
+                      resources.
+                    properties:
+                      auditWriter:
+                        description: AdapterResourceRequirements configures per-adapter
+                          resources.
+                        properties:
+                          limits:
+                            description: ResourceQuantities configures cpu/memory
+                              requests/limits.
+                            properties:
+                              cpu:
+                                type: string
+                              memory:
+                                type: string
+                            type: object
+                          requests:
+                            description: ResourceQuantities configures cpu/memory
+                              requests/limits.
+                            properties:
+                              cpu:
+                                type: string
+                              memory:
+                                type: string
+                            type: object
+                        type: object
+                      kyvernoAdapter:
+                        description: OptionalAdapterResources configures an optional
+                          adapter's resources.
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          limits:
+                            description: ResourceQuantities configures cpu/memory
+                              requests/limits.
+                            properties:
+                              cpu:
+                                type: string
+                              memory:
+                                type: string
+                            type: object
+                          requests:
+                            description: ResourceQuantities configures cpu/memory
+                              requests/limits.
+                            properties:
+                              cpu:
+                                type: string
+                              memory:
+                                type: string
+                            type: object
+                        type: object
+                      opaGatekeeperAdapter:
+                        description: OptionalAdapterResources configures an optional
+                          adapter's resources.
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          limits:
+                            description: ResourceQuantities configures cpu/memory
+                              requests/limits.
+                            properties:
+                              cpu:
+                                type: string
+                              memory:
+                                type: string
+                            type: object
+                          requests:
+                            description: ResourceQuantities configures cpu/memory
+                              requests/limits.
+                            properties:
+                              cpu:
+                                type: string
+                              memory:
+                                type: string
+                            type: object
+                        type: object
+                      webhook:
+                        description: AdapterResourceRequirements configures per-adapter
+                          resources.
+                        properties:
+                          limits:
+                            description: ResourceQuantities configures cpu/memory
+                              requests/limits.
+                            properties:
+                              cpu:
+                                type: string
+                              memory:
+                                type: string
+                            type: object
+                          requests:
+                            description: ResourceQuantities configures cpu/memory
+                              requests/limits.
+                            properties:
+                              cpu:
+                                type: string
+                              memory:
+                                type: string
+                            type: object
+                        type: object
+                    type: object
+                  asyncPublishing:
+                    description: SecurityPolicyAsyncPublishingConfig configures Contract
+                      25 async publishing.
+                    properties:
+                      batchSize:
+                        default: 100
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      bufferSize:
+                        default: 100000
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      dlq:
+                        description: SecurityPolicyDLQConfig configures the async
+                          dead-letter queue.
+                        properties:
+                          enabled:
+                            default: true
+                            type: boolean
+                          topic:
+                            default: policy.decisions.dlq
+                            type: string
+                        type: object
+                      flushIntervalMs:
+                        default: 10
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      kafkaTopic:
+                        default: policy.decisions.async
+                        type: string
+                      maxRetries:
+                        default: 3
+                        format: int32
+                        minimum: 0
+                        type: integer
+                      retryBackoffMs:
+                        default: 100
+                        format: int32
+                        minimum: 1
+                        type: integer
+                    type: object
+                  audit:
+                    description: SecurityPolicyAuditConfig configures audit decision
+                      recording.
+                    properties:
+                      anchorChainEnabled:
+                        default: true
+                        type: boolean
+                      retentionDays:
+                        default: 90
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      sanitizeInputs:
+                        default: true
+                        type: boolean
+                    type: object
+                  defaultPolicies:
+                    description: SecurityPolicyDefaultsConfig configures secure-by-default
+                      policies.
+                    properties:
+                      imageProvenance:
+                        description: DefaultImageProvenancePolicyConfig configures
+                          the default provenance policy.
+                        properties:
+                          allowUnsigned:
+                            default: false
+                            type: boolean
+                          enabled:
+                            default: true
+                            type: boolean
+                          requireSignatures:
+                            default: true
+                            type: boolean
+                        type: object
+                      podSecurity:
+                        description: DefaultPodSecurityPolicyConfig configures the
+                          secure-by-default PodSecurity policy.
+                        properties:
+                          enabled:
+                            default: true
+                            type: boolean
+                          level:
+                            default: restricted
+                            enum:
+                            - restricted
+                            - baseline
+                            - privileged
+                            type: string
+                        type: object
+                      registryAllowlist:
+                        description: DefaultRegistryAllowlistPolicyConfig configures
+                          the default registry allowlist.
+                        properties:
+                          allowlist:
+                            items:
+                              type: string
+                            type: array
+                          enabled:
+                            default: true
+                            type: boolean
+                        type: object
+                    type: object
+                  evaluation:
+                    description: SecurityPolicyEvaluationConfig configures the evaluation
+                      pipeline.
+                    properties:
+                      cacheTTLSeconds:
+                        default: 10
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      defaultTimeoutSeconds:
+                        default: 5
+                        format: int32
+                        maximum: 30
+                        minimum: 1
+                        type: integer
+                      maxTimeoutSeconds:
+                        default: 30
+                        format: int32
+                        maximum: 30
+                        minimum: 1
+                        type: integer
+                      maxTotalTimeoutSeconds:
+                        default: 10
+                        format: int32
+                        maximum: 30
+                        minimum: 1
+                        type: integer
+                      rateLimitMode:
+                        default: per-pod
+                        description: 'Tenant rate limit mode: per-pod (default), redis,
+                          k8s-priority.'
+                        enum:
+                        - per-pod
+                        - redis
+                        - k8s-priority
+                        type: string
+                      tenantRateLimitBurst:
+                        default: 1000
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      tenantRateLimitPerSecond:
+                        default: 500
+                        format: int32
+                        minimum: 1
+                        type: integer
+                    type: object
+                  networkPolicy:
+                    description: SecurityPolicyNetworkPolicyConfig toggles shipped
+                      NetworkPolicies.
+                    properties:
+                      adapterEgress:
+                        default: true
+                        type: boolean
+                      adapterIngress:
+                        default: true
+                        type: boolean
+                      webhookEgress:
+                        default: true
+                        type: boolean
+                      webhookIngress:
+                        default: true
+                        type: boolean
+                    type: object
+                  spi:
+                    description: SecurityPolicySPIConfig configures the SPI registry
+                      and external adapters.
+                    properties:
+                      builtInEvaluators:
+                        items:
+                          type: string
+                        type: array
+                      healthCheckIntervalSeconds:
+                        default: 30
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      kyverno:
+                        description: ExternalAdapterToggle configures an optional
+                          external adapter.
+                        properties:
+                          config:
+                            additionalProperties:
+                              type: string
+                            type: object
+                          enabled:
+                            default: false
+                            type: boolean
+                        type: object
+                      opaGatekeeper:
+                        description: ExternalAdapterToggle configures an optional
+                          external adapter.
+                        properties:
+                          config:
+                            additionalProperties:
+                              type: string
+                            type: object
+                          enabled:
+                            default: false
+                            type: boolean
+                        type: object
+                    type: object
+                  topologySpread:
+                    description: SecurityPolicyTopologySpreadConfig configures pod
+                      topology spread.
+                    properties:
+                      labelSelector:
+                        description: SecurityPolicyLabelSelector selects pods by label.
+                        properties:
+                          matchLabels:
+                            additionalProperties:
+                              type: string
+                            type: object
+                        type: object
+                      maxSkew:
+                        default: 1
+                        format: int32
+                        type: integer
+                      topologyKey:
+                        default: topology.kubernetes.io/zone
+                        type: string
+                      whenUnsatisfiable:
+                        default: ScheduleAnyway
+                        enum:
+                        - DoNotSchedule
+                        - ScheduleAnyway
+                        type: string
+                    type: object
+                  tracing:
+                    description: SecurityPolicyTracingConfig configures distributed
+                      tracing.
+                    properties:
+                      enabled:
+                        default: true
+                        type: boolean
+                      exporter:
+                        description: SecurityPolicyTracingExporterConfig wraps the
+                          OTLP exporter.
+                        properties:
+                          otlp:
+                            description: SecurityPolicyOTLPExporterConfig configures
+                              OTLP trace export.
+                            properties:
+                              caFile:
+                                type: string
+                              certFile:
+                                type: string
+                              endpoint:
+                                type: string
+                              insecure:
+                                type: boolean
+                              keyFile:
+                                type: string
+                              tls:
+                                description: SecurityPolicyTLSOptions configures OTLP
+                                  exporter TLS.
+                                properties:
+                                  caFile:
+                                    type: string
+                                  certFile:
+                                    type: string
+                                  insecure:
+                                    type: boolean
+                                  keyFile:
+                                    type: string
+                                type: object
+                            type: object
+                        type: object
+                      sampling:
+                        description: SecurityPolicySamplingConfig configures trace
+                          sampling.
+                        properties:
+                          errorRate:
+                            type: number
+                          successRate:
+                            type: number
+                        type: object
+                    type: object
+                  wasmSandbox:
+                    description: SecurityPolicyWasmSandboxConfig configures the optional
+                      WASM sandbox.
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      runtime:
+                        default: wasmtime
+                        type: string
+                    type: object
+                  webhook:
+                    description: SecurityPolicyWebhookConfig configures the U5 admission
+                      webhook.
+                    properties:
+                      path:
+                        default: /api/v1/admission/security-policy
+                        type: string
+                      port:
+                        default: 8443
+                        format: int32
+                        type: integer
+                      replicas:
+                        default: 2
+                        format: int32
+                        minimum: 2
+                        type: integer
+                      timeoutSeconds:
+                        default: 10
+                        format: int32
+                        maximum: 30
+                        minimum: 1
+                        type: integer
+                    type: object
+                type: object
+                x-kubernetes-validations:
+                - message: webhook.timeoutSeconds must be >= evaluation.maxTotalTimeoutSeconds
+                  rule: '!has(self.webhook) || !has(self.evaluation) || !has(self.webhook.timeoutSeconds)
+                    || !has(self.evaluation.maxTotalTimeoutSeconds) || self.webhook.timeoutSeconds
+                    >= self.evaluation.maxTotalTimeoutSeconds'
             required:
             - deletionRequested
             - mode

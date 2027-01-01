@@ -102,8 +102,17 @@ func TestTenantCRDMatchesContract1(t *testing.T) {
 	required := strSlice(asMap(crdProps(t, "tenants")["spec"])["required"])
 	_ = required
 	namespaces := asMap(spec["namespaces"])
-	if asMap(namespaces)["type"] != "array" || asMap(namespaces)["minItems"] != float64(1) || asMap(namespaces)["uniqueItems"] != true {
-		t.Fatalf("namespaces must be a non-empty unique array: %+v", namespaces)
+	if asMap(namespaces)["type"] != "array" || asMap(namespaces)["minItems"] != float64(1) {
+		t.Fatalf("namespaces must be a non-empty array: %+v", namespaces)
+	}
+	// uniqueItems removed from CRD schema (K8s 1.38+ rejects it); uniqueness enforced by admission webhook
+	if _, has := namespaces["uniqueItems"]; has {
+		t.Fatalf("namespaces must not have uniqueItems in CRD schema (enforced by webhook): %+v", namespaces)
+	}
+	// description should mention webhook enforcement
+	desc, _ := namespaces["description"].(string)
+	if !strings.Contains(desc, "webhook") {
+		t.Fatalf("namespaces description must mention webhook enforcement: %q", desc)
 	}
 	requireEnum(t, spec, "monitoringScope", []string{"tenant", "cluster"})
 	if asMap(spec["monitoringScope"])["default"] != "tenant" {

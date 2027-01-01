@@ -1,0 +1,65 @@
+# U5 SecurityPolicyEngine webhook RBAC (plan Task 10.1). The SecurityPolicyEngine
+# admission webhook runs as an independent deployment (--mode=security-policy-webhook)
+# with its own least-privilege ServiceAccount. It is kept out of role.yaml so the
+# U1 OperatorCore RBAC matrix (docs/rbac-matrix.md) keeps describing the
+# operator-core components only. No cluster-admin, no wildcard resources/verbs, no
+# delete verbs and no Secret access (project.md Forbidden).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: security-policy-engine-webhook
+  namespace: monitoring-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: security-policy-engine-webhook
+rules:
+  # Policy cache: the webhook lists/watches SecurityPolicies to serve admission
+  # evaluations and the Contract 5 SPI endpoint from its in-memory cache.
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["securitypolicies"]
+    verbs: ["get", "list", "watch"]
+  # Audit chain: every admission and SPI decision is appended as an
+  # AuditAnchor (immutable; create only — update/delete are never granted).
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["auditanchors"]
+    verbs: ["create"]
+  # Tenant resolution: namespace -> tenant mapping for tenant-scoped policies.
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["namespacemappings"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: security-policy-engine-webhook
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: security-policy-engine-webhook
+subjects:
+  - kind: ServiceAccount
+    name: security-policy-engine-webhook
+    namespace: monitoring-system
+---
+# Tenant-scoped access (plan Task 10.1): the role template a tenant operator
+# binds inside each namespace they operate. It grants read access to
+# SecurityPolicies only — policy authoring stays with cluster-admin /
+# security-policy-admin (allowIncompleteCheck RBAC rule, plan Task 4.5).
+# Installers copy this Role into each tenant namespace and bind it to the
+# tenant operator ServiceAccount.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: security-policy-tenant
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine
+rules:
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["securitypolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["securitypolicies/status"]
+    verbs: ["get"]

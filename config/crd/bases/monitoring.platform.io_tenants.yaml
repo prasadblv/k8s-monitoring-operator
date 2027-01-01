@@ -65,12 +65,12 @@ spec:
                 - cluster
                 type: string
               namespaces:
-                description: Namespaces must be non-empty and unique.
+                description: Namespaces must be non-empty and unique (enforced by
+                  webhook validation).
                 items:
                   type: string
                 minItems: 1
                 type: array
-                uniqueItems: true
               quotas:
                 description: TenantQuotas defines tenant resource quotas.
                 properties:

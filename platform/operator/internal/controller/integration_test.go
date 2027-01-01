@@ -16,6 +16,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	admissionv1 "k8s.io/api/admission/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -50,20 +51,24 @@ func startEnv(t *testing.T) *integrationEnv {
 	if err != nil {
 		t.Fatalf("repo root: %v", err)
 	}
-	env := &envtest.Environment{
-		CRDDirectoryPaths:     []string{filepath.Join(root, "config", "crd", "bases")},
-		ErrorIfCRDPathMissing: true,
-	}
-	cfg, err := env.Start()
-	if err != nil {
-		t.Fatalf("start envtest (install setup-envtest assets; run 'make setup-envtest'): %v", err)
-	}
 	scheme := runtime.NewScheme()
 	if err := clientgoscheme.AddToScheme(scheme); err != nil {
 		t.Fatalf("clientgoscheme: %v", err)
 	}
+	if err := apiextensionsv1.AddToScheme(scheme); err != nil {
+		t.Fatalf("apiextensionsv1 scheme: %v", err)
+	}
 	if err := v1alpha1.AddToScheme(scheme); err != nil {
 		t.Fatalf("v1alpha1 scheme: %v", err)
+	}
+	env := &envtest.Environment{
+		CRDDirectoryPaths:     []string{filepath.Join(root, "config", "crd", "bases")},
+		ErrorIfCRDPathMissing: true,
+		Scheme:                scheme,
+	}
+	cfg, err := env.Start()
+	if err != nil {
+		t.Fatalf("start envtest (install setup-envtest assets; run 'make setup-envtest'): %v", err)
 	}
 	cl, err := client.New(cfg, client.Options{Scheme: scheme})
 	if err != nil {

@@ -2,3 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - networkpolicy.yaml
+  - webhook_ingress.yaml
+  - webhook_egress.yaml
+  - adapter_ingress.yaml
+  - adapter_egress.yaml

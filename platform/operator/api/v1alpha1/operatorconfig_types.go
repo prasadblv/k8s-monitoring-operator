@@ -46,6 +46,10 @@ type OperatorConfigSpec struct {
 	// generates one.
 	// +optional
 	DeletionDecisionId string `json:"deletionDecisionId,omitempty"`
+
+	// SecurityPolicyEngine configures the U5 SecurityPolicyEngine.
+	// +optional
+	SecurityPolicyEngine *SecurityPolicyEngineConfig `json:"securityPolicyEngine,omitempty"`
 }
 
 // OperatorConfigStatus reports observed state of the singleton config.
@@ -84,6 +88,11 @@ func (s OperatorConfigSpec) Validate() error {
 		}
 		if !s.DeletionConsequencesAcknowledged {
 			return fmt.Errorf("deletionRequested requires deletionConsequencesAcknowledged=true")
+		}
+	}
+	if s.SecurityPolicyEngine != nil {
+		if err := s.SecurityPolicyEngine.Validate(); err != nil {
+			return fmt.Errorf("securityPolicyEngine: %w", err)
 		}
 	}
 	return nil

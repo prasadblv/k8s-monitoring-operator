@@ -1,0 +1,42 @@
+# U5 SecurityPolicyEngine webhook ingress (plan Task 10.1/10.2).
+#
+# Allows:
+#   - Kubernetes API server admission calls on 8443. The API server runs
+#     host-network on control-plane nodes, so a kube-system pod selector is
+#     not sufficient: an explicit control-plane/node ipBlock CIDR is required
+#     (same pattern as config/networkpolicy/networkpolicy.yaml).
+#   - Prometheus scrape / health probes from the monitoring-system namespace
+#     on 8444 (metrics/health).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: security-policy-engine-webhook-ingress
+  namespace: monitoring-system
+  labels:
+    app: security-policy-engine-webhook
+    monitoring.platform.io/component: security-policy-engine
+spec:
+  podSelector:
+    matchLabels:
+      app: security-policy-engine-webhook
+  policyTypes:
+    - Ingress
+  ingress:
+    # Admission webhook calls from the Kubernetes API server (control plane).
+    - ports:
+        - protocol: TCP
+          port: 8443
+      from:
+        - ipBlock:
+            cidr: 172.31.0.0/16
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+    # Metrics/health from the monitoring namespace.
+    - ports:
+        - protocol: TCP
+          port: 8444
+      from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring-system

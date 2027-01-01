@@ -1,0 +1,26 @@
+# U5 SPI adapter ingress (plan Task 10.1).
+#
+# External SPI adapters (OPA Gatekeeper, Kyverno, custom evaluators) accept
+# traffic from the SecurityPolicyEngine webhook pods only. Adapters never
+# receive traffic from any other pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: security-policy-engine-adapter-ingress
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine-adapter
+spec:
+  podSelector:
+    matchLabels:
+      monitoring.platform.io/component: security-policy-engine-adapter
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8443
+      from:
+        - podSelector:
+            matchLabels:
+              app: security-policy-engine-webhook

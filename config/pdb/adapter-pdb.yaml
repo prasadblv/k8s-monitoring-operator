@@ -1,0 +1,31 @@
+# U5 SPI external adapter PodDisruptionBudgets (plan Task 12.2).
+# minAvailable: 1 per adapter keeps each external evaluator serving during
+# voluntary disruptions; the fail-closed wrapper denies admission while an
+# adapter is unavailable unless a policy sets allowIncompleteCheck.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: security-policy-adapter-opa-gatekeeper
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine-adapter
+    monitoring.platform.io/adapter: opa-gatekeeper
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      monitoring.platform.io/adapter: opa-gatekeeper
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: security-policy-adapter-kyverno
+  namespace: monitoring-system
+  labels:
+    monitoring.platform.io/component: security-policy-engine-adapter
+    monitoring.platform.io/adapter: kyverno
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      monitoring.platform.io/adapter: kyverno
