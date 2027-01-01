@@ -27,3 +27,40 @@ aidlc/diagnostics/
 .aidlc/worktree-meta.json
 .aidlc/base-source-listing.tsv
 # END AI-DLC:gitignore
+
+# Go build and test artifacts
+bin/
+/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.html
+*.prof
+*.pprof
+go.work.sum
+**/.golangci-cache/
+
+# UI / frontend artifacts (platform/dashboard and future web clients)
+node_modules/
+.next/
+.nuxt/
+.svelte-kit/
+.turbo/
+.vite/
+.parcel-cache/
+storybook-static/
+playwright-report/
+test-results/
+platform/dashboard/dist/
+platform/dashboard/out/
+platform/dashboard/build/
+coverage/
+*.tsbuildinfo
+.eslintcache
+.prettiercache
+.env.local
+.env.*.local
