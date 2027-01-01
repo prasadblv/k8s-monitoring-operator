@@ -1,0 +1,350 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-monitoring-stack-manager",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.5",
+    "NFR1.6",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.5",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.5",
+    "NFR3.6",
+    "NFR3.7",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR6.5",
+    "NFR6.6",
+    "NFR6.7",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR9.3",
+    "NFR9.4",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR11.1",
+    "NFR11.2",
+    "NFR11.3",
+    "NFR11.4",
+    "NFR11.5",
+    "NFR12.1",
+    "NFR12.2",
+    "NFR12.3",
+    "NFR5.4"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "SCD-2 baseline 500 nodes/15k pods/50k samples/s managed stack + SCD-3 bounded informer caches"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "N/A",
+      "target": "alert evaluation window owned by Prometheus runtime/U3 applies rules"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "PD-4 status API P95 <=200ms/P99 <=500ms from cache snapshot"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "N/A",
+      "target": "admission evaluation latency owned by U1/U5/U6"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "PD-1 Kubernetes-object reconcile P95 <=1s; PD-2 external I/O queued with separate targets"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "N/A",
+      "target": "RAG/batch scaling owned by U10/U4"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "RD-1 U1 manager HA/>=2 replicas/PDB + status API availability SLO"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "N/A",
+      "target": "telemetry durable buffering owned by U4 OTelPipeline"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "RD-3 graceful degradation; invalid apply preserves prior rules/dashboards; no fallback; bounded retry"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "RD-1/RD-2 stateless leader-elected idempotent controllers; fail-closed API/listener"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "OD-1 health/error metrics; RD-1 readiness gating"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "SD-3 attach validation fail-closed; SD-2 status API auth fail-closed; no fallback deploy"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "SD-1 least-privilege RBAC/AGPL boundary; SD-2 status API 401/403 + tenant isolation; SD-4 tenant dashboards/rules/AlertmanagerConfig"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "SD-2 TLS listener/cert; SD-3 SecretReference credentials HTTPS; SD-5 secret-free status/errors"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "N/A",
+      "target": "CI supply-chain gates owned by U15"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "N/A",
+      "target": "vulnerability disclosure/CVE patch owned by U15"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "N/A",
+      "target": "posture scanning testability owned by U15/security tooling"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "SD-5 events/conditions + audit hook references for configuration changes"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "OD-1/OD-2 metrics/logs/traces/events for stack/attach/provisioning/rules/status API"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "OD-3 SLIs/SLOs/alerts with explicit thresholds and windows incl status API availability/latency"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "OD-4 events/conditions/audit hook queryability"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "SCD-1 leader-elected stateless manager, per-stack workqueues, incremental catalog reconcile"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "SCD-5 per-tenant rules/routes/dashboards + bounded fairness queues noisy-neighbour isolation"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "N/A",
+      "target": "pluggable streaming/batch backends owned by U4"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "RD-4 standard K8s 1.27+ CRD/workloads/Services/NetworkPolicy (tech stack design)"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "N/A",
+      "target": "eBPF kernel/BTF requirement owned by U11"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "SCD-2/RD-4 multi-arch component images and offline bundle references via U15"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "N/A",
+      "target": "OTel Collector compatibility owned by U4"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "OK",
+      "target": "RD-4/U15 packaging Helm/OLM/offline bundle + GitOps-compatible rendered manifests"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "OK",
+      "target": "SD-1/RD-4 offline image refs, no external network, in-cluster endpoints only"
+    },
+    {
+      "id": "NFR6.7",
+      "status": "OK",
+      "target": "SD-1/SCD-2 Grafana separate service + HTTPS API; U4 OTel pipeline endpoints datasource wiring"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "N/A",
+      "target": "dashboard WCAG/CLI accessibility owned by U8/U9"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "N/A",
+      "target": "time-to-first-value onboarding owned by U8/U9/U15"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "SD-5/docs: MonitoringStack CRD/API docs + stack-capacity/TLS docs versioned"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "SD-3/SD-5 actionable secret-free conditions/events/errors"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "Verification matrix unit/envtest/kind + 80% coverage floor excluding generated code"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "SD/OD verification matrix BDD + unit/envtest/kind e2e + tenant isolation + race"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "RD/tech-stack toolchain golangci-lint/gosec/govulncheck, manifest/Helm linters; Critical/High block"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "SD-1 port/adapter boundary: Grafana/HTTP client ports; no concrete adapter/cloud SDK in core"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "Verification matrix regression per defect, flake tracking, JUnit/coverage artifacts"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "RD-4 previous-minor upgrade/conversion fixture tests"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "compliance mappings owned by U14"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "OK",
+      "target": "SD-5 audit refs via U1/U14; no U3 audit store"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "OK",
+      "target": "SD-4 tenant-scoped rules/dashboards/retention config; telemetry erasure via U14/U4"
+    },
+    {
+      "id": "NFR9.4",
+      "status": "OK",
+      "target": "SD-5 status stores metadata/endpoints/health only; redaction"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "SD-1 Grafana separate service, no AGPL linking; license/import/binary checks"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "PD-3 metadata-only cache transforms + idle/steady/peak budgets + component overhead"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "N/A",
+      "target": "FinOps cost allocation owned by U12"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "N/A",
+      "target": "AI features owned by U10"
+    },
+    {
+      "id": "NFR11.2",
+      "status": "N/A",
+      "target": "unified dashboard/chatbot owned by U8/U9/U10"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "N/A",
+      "target": "RAG scaling owned by U10"
+    },
+    {
+      "id": "NFR11.4",
+      "status": "N/A",
+      "target": "AI guardrails owned by U10"
+    },
+    {
+      "id": "NFR11.5",
+      "status": "N/A",
+      "target": "AI action approvals/audit owned by U10/U14"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "RD-4 Kubernetes API/etcd durable state; upgrade preserves stack CRs/status/rules/components"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "OK",
+      "target": "RD-4 CRD versioning/conversion/deprecation via U1 CRD framework"
+    },
+    {
+      "id": "NFR12.3",
+      "status": "N/A",
+      "target": "previous-minor upgrade e2e owned by U1/U15"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "SCD-4 starter-dashboard provisioning gating/timing/Degraded behavior via own informers"
+    }
+  ]
+}

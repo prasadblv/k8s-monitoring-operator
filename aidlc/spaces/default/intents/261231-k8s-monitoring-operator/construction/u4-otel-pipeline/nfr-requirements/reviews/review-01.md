@@ -1,0 +1,28 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2027-01-01
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u4-otel-pipeline/nfr-requirements/performance-requirements.md — Requirements table, NFR1.3 row and traceability.json NFR1.2 row | Upstream NFR1.2 requires alerting evaluation to complete within 1 minute from metric ingestion to alert state, but this unit marks NFR1.2 as N/A ("owned by Prometheus/U3") while at the same time setting its own ingest-to-queryable window to 60 seconds in NFR1.3. The full 1-minute budget is consumed by the pipeline alone, leaving zero time for the metric store to ingest, the alert rule to evaluate, and the alert state to fire; the end-to-end NFR1.2 target cannot pass integration. | Give NFR1.2 a real derived requirement for this unit: set the pipeline's ingest-to-queryable target well inside the 1-minute budget (for example 20 to 30 seconds) with the remaining time explicitly allocated to U3 query and alert evaluation, and change the traceability row for NFR1.2 from N/A to a pointer to that derived requirement (or document an agreed split with U3/U7 before approval). | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u4-otel-pipeline/nfr-requirements/scalability-requirements.md — Requirements table, NFR5.4 row, and traceability.json upstream_ids/coverage NFR5.4 | NFR5.4 ("Starter/adaptive sampling scale") is listed as an upstream requirement and carried in traceability.json, but inception requirements.md defines only NFR5.1 through NFR5.3; sampling and correlation is already covered by FR4.7 and NFR5.2. The traceability artifact declares an upstream ID that does not exist. | Retarget the sampling-scale row to the real upstream requirement (NFR5.2 or FR4.7), renumber the derived requirement accordingly, and remove NFR5.4 from traceability.json upstream_ids and coverage. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u4-otel-pipeline/nfr-requirements/performance-requirements.md — NFR1.1 row and Notes | Broker buffer sizing conflicts within the same file: NFR1.1 sizes the in-cluster Kafka broker with "1Gi buffer storage", while the Notes and tech-stack-decisions.md specify a single-node KRaft broker with a persistent 50Gi PVC. Implementers cannot tell which figure drives storage capacity and the capacity test fixture. | State a single broker buffer size (storage and partitions per signal) consistently across the NFR1.1 row, the Notes, and tech-stack-decisions.md. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u4-otel-pipeline/nfr-requirements/performance-requirements.md — NFR10.2 row | The resource budget (idle 100m/192Mi, steady 250m/512Mi, peak 500m/768Mi) is described as a "per-pod budget", but the figures are unclear as to whether they are U4's share of the shared operator manager pod or the whole pod, and the peak ceiling (500m/768Mi) exceeds the requirements NFR10.2 operator replica ceiling (250m/512Mi). | Say explicitly that the figures are U4's share inside the shared operator manager pod, and either bring the peak ceiling within the approved operator budget or record the peak exception with its justification and approval owner. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u4-otel-pipeline/nfr-requirements/observability-requirements.md — NFR4.1 metric list and NFR4.2 alerts | Two alerting inputs are left as placeholders: the metric label set contains "tenantBucket? bounded", and the alerts include "droppedSpans > threshold sustained" with no numeric threshold or window, so the metric contract and PrometheusRule cannot be implemented or tested as written. | Name the exact bounded label set for the cardinality and ingest metrics, and replace "threshold" with a concrete numeric threshold and evaluation window for the dropped-spans alert. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u4-otel-pipeline/nfr-requirements/performance-requirements.md — NFR1.3 row | "Pipeline attributes/enriches within ingest path so U7 query latency not increased" is not measurable: there is no baseline, no permitted delta, and no stated measurement method, so verification cannot fail. | Replace with a measurable target (for example an added per-sample enrichment overhead budget in milliseconds, or a bounded query-latency delta measured against a baseline fixture) or drop the phrase. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| aidlc engine sensor fire traceability --stage nfr-requirements | passed | Traceability artifact parses and coverage rows resolve, except it accepts the invented NFR5.4 upstream ID (R-02) and does not detect the design-level contradiction between the 60s ingest-to-queryable window and the NFR1.2 alerting budget (R-01) |
+
+### Summary
+
+The NFR set for the OTel pipeline is implementable and traces broadly to the requirements, stories, and passed contracts (Contracts 3, 10, 19, 20, 21, 23 all resolve, and all referenced BR/WF/SM IDs exist in the functional design). The one significant concern is a budget conflict: a 60-second ingest-to-queryable target consumes the entire 1-minute alerting window from NFR1.2 while that requirement is declared N/A; the remaining findings are sizing, traceability, and measurability clean-ups.

@@ -1,0 +1,28 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2027-01-01
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u15-distribution-packager/infrastructure-design/infrastructure-specification.md > Shared Infrastructure — "Contract 28 build manifest/artifact refs" row | This row makes U15 the owner/builder of the operator image and the single writer of the final Contract 28 release manifest, with U1 supplying source commit, operator version and manifest refs/digests only and no independently built operator image. Two upstream records say otherwise: Contract 28 in contract-summary.md still records `x-owner: U1 — OperatorCore` for the U1→U15 build manifest (with `operator-image` listed as an artifact of that handoff), and this unit's own security-design PSD-2 still states "U1 supplies operator image refs and manifests; U15 supplies SBOM/signature/OLM/bundle refs". Read together, the record does not say who builds the operator image or who writes the final manifest, so U1 and U15 could build duplicate images or two competing manifest writers. | Settle one split across all three records: update Contract 28 (through a contract change) and security-design PSD-2 to state that U1 supplies source commit, operator version and CRD/RBAC/webhook manifest refs/digests only and that U15 builds the operator image and writes the final release manifest — or change this design to match Contract 28 as written. | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u15-distribution-packager/infrastructure-design/traceability.json > coverage entry NFR3.1 | NFR3.1 is recorded as `N/A`, which in this record reads as "needs no infrastructure", yet the scanner-DB content inside the bundle and its fail-closed validation are an infrastructure concern that is owed and only blocked on a shared U15→U6 vulnerability-DB contract. | Change the NFR3.1 status to `Deferred` with the same "blocked pending shared U15→U6 vulnerability-DB contract" reason, so the row reads as owed-but-blocked rather than not applicable. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u15-distribution-packager/infrastructure-design/cicd-pipeline.md > Release pipeline stages, steps 5–7 | The release pipeline publishes artifacts and the offline bundle in steps 5–6, then runs the network-blocked offline import plus checksum/signature verification of that release bundle only in step 7 (post-release). Because published tags are immutable and never rewritten, a bundle that fails its offline import is discovered only after it is published, which undercuts the stated 100% bundle-import-readiness SLO. | Run the network-blocked bundle import and checksum/signature verification before publishing the release bundle (move the verification ahead of steps 5–6, or publish to a staging path and promote only after it passes). | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u15-distribution-packager/infrastructure-design/infrastructure-specification.md > Deployment — Storage strategy | The internal OCI registry and artifact store (images, charts, SBOMs, signatures, provenance, vulnerability-DB mirror) have no backup, replication or recovery statement and no RTO/RPO or rebuild assumption, so a loss of the on-prem store takes all prior signed releases and provenance with it. | Add a backup/recovery row (for example periodic offline backup of the artifact store and release metadata, or an explicit statement that artifacts are re-built and re-signed on loss with an RTO/RPO) or record it as an accepted gap with an owner. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| sensor-traceability (`aidlc engine sensor-traceability --stage infrastructure-design`) | PASS: `gaps: []`, `orphans: []`, `invalid_targets: []`, `findings_count: 0` | traceability.json is well-formed and covers every upstream NFR row; the blocked vulnerability-DB handoff on NFR3.1 remains visible in its target text |
+| required-sections | PASS by inspection: `aidlc/spaces/default/memory/templates/` is empty, so no heading set is enforced; all three documents carry the sections the stage output shape expects | No missing required section |
+| upstream-coverage | PASS by inspection: every declared upstream slug (security-design, components, contract-summary, performance-design, scalability-design, reliability-design, observability-design, logical-components, functional-spec) is named in each artifact's Sources block, the unproduced ones stated as not produced for this packaging unit | Matches the unit's actual nfr-design/nfr-requirements contents (only security-design and security-requirements/tech-stack-decisions exist) |
+
+### Summary
+
+The packaging infrastructure design is implementable: the build pipeline, shared resources, monitoring and traceability are coherent, and the prior round's gate coverage, tag signing, sizing, refresh job and multi-arch traceability deps are in the artifacts (the 1 Major, 3 Minor). The main concern is the Contract 28 boundary — this design hands operator-image building and final-manifest writing to U15 while Contract 28 and the unit's own security design still assign them to U1 — plus three minor items: release bundle verification happens after publish, NFR3.1 is recorded as `N/A` rather than owed-but-blocked, and the artifact store has no recovery statement.

@@ -1,0 +1,230 @@
+name: release
+# Release pipeline triggered only by signed semver tags vMAJOR.MINOR.PATCH.
+# Protected tag rules restrict tag creation to the release pipeline / release
+# manager. Every stage is blocking; optional external tools that are absent are
+# reported as skipped (never as passed), while release gates fail closed when a
+# mandatory artifact (SBOM, scan report, CVE findings, vuln-db, bundle) is
+# missing. Each job runs a ci-release.sh stage that produces the exact
+# artifacts its downstream jobs download.
+on:
+  push:
+    tags:
+      - 'v*'
+
+env:
+  RELEASE_DIST_DIR: platform/distribution/dist/release
+
+jobs:
+  verify-tag:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify signed annotated semver tag against trusted tag-signing key
+        run: bash platform/distribution/scripts/ci-release.sh tag-verify
+
+  build-multiarch:
+    runs-on: self-hosted
+    needs: verify-tag
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build multi-arch operator image index and mirror release-scope images
+        run: bash platform/distribution/scripts/ci-release.sh build
+      - uses: actions/upload-artifact@v3
+        with:
+          name: build
+          path: platform/distribution/dist/release/build
+
+  sbom-sign-provenance:
+    runs-on: self-hosted
+    needs: build-multiarch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v3
+        with:
+          name: build
+          path: platform/distribution/dist/release/build
+      - name: Generate CycloneDX SBOM, image signature/provenance and verify against trust anchor
+        env:
+          RELEASE_SIGNING_KEY_FILE: ${{ secrets.RELEASE_ARTIFACT_SIGNING_KEY_FILE }}
+          RELEASE_SIGNING_KEY_ID: release-artifact-2026
+        run: bash platform/distribution/scripts/ci-release.sh sbom-sign
+      - uses: actions/upload-artifact@v3
+        with:
+          name: signed
+          path: |
+            platform/distribution/dist/release/sbom.json
+            platform/distribution/dist/release/image-signature.json
+            platform/distribution/dist/release/image-provenance.json
+
+  image-scan-and-cve:
+    runs-on: self-hosted
+    needs: build-multiarch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v3
+        with:
+          name: build
+          path: platform/distribution/dist/release/build
+      - name: Scan built operator image archive and enforce CVE patch-response targets
+        run: bash platform/distribution/scripts/ci-release.sh scan
+      - uses: actions/upload-artifact@v3
+        with:
+          name: scan
+          path: |
+            platform/distribution/dist/release/image-scan-report.json
+            platform/distribution/dist/release/cve-findings.json
+
+  vulnerability-db:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and validate pinned vulnerability DB from the offline mirror
+        env:
+          VULN_DB_MIRROR: ${{ vars.VULN_DB_MIRROR }}
+        run: bash platform/distribution/scripts/ci-release.sh vuln-db
+      - uses: actions/upload-artifact@v3
+        with:
+          name: vuln-db
+          path: platform/distribution/dist/release/vuln-db
+
+  bundle:
+    runs-on: self-hosted
+    needs: [sbom-sign-provenance, vulnerability-db]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v3
+        with:
+          name: build
+          path: platform/distribution/dist/release/build
+      - uses: actions/download-artifact@v3
+        with:
+          name: signed
+          path: platform/distribution/dist/release
+      - uses: actions/download-artifact@v3
+        with:
+          name: vuln-db
+          path: platform/distribution/dist/release/vuln-db
+      - name: Assemble and verify the signed offline OCI bundle
+        env:
+          RELEASE_SIGNING_KEY_FILE: ${{ secrets.RELEASE_ARTIFACT_SIGNING_KEY_FILE }}
+          RELEASE_SIGNING_KEY_ID: release-artifact-2026
+        run: bash platform/distribution/scripts/ci-release.sh bundle
+      - uses: actions/upload-artifact@v3
+        with:
+          name: bundle
+          path: platform/distribution/dist/release/offline-bundle
+
+  release-manifest:
+    runs-on: self-hosted
+    needs: [sbom-sign-provenance, image-scan-and-cve]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v3
+        with:
+          name: build
+          path: platform/distribution/dist/release/build
+      - uses: actions/download-artifact@v3
+        with:
+          name: signed
+          path: platform/distribution/dist/release
+      - uses: actions/download-artifact@v3
+        with:
+          name: scan
+          path: platform/distribution/dist/release
+      - name: Compose Contract 28 release manifest, checksums and artifact signature
+        env:
+          RELEASE_SIGNING_KEY_FILE: ${{ secrets.RELEASE_ARTIFACT_SIGNING_KEY_FILE }}
+          RELEASE_SIGNING_KEY_ID: release-artifact-2026
+        run: bash platform/distribution/scripts/ci-release.sh manifest
+      - uses: actions/upload-artifact@v3
+        with:
+          name: manifest
+          path: |
+            platform/distribution/dist/release/release-manifest.yaml
+            platform/distribution/dist/release/checksums.txt
+            platform/distribution/dist/release/checksums.sig.json
+
+  gates:
+    runs-on: self-hosted
+    needs: [release-manifest, bundle, image-scan-and-cve]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v3
+        with:
+          name: build
+          path: platform/distribution/dist/release/build
+      - uses: actions/download-artifact@v3
+        with:
+          name: signed
+          path: platform/distribution/dist/release
+      - uses: actions/download-artifact@v3
+        with:
+          name: scan
+          path: platform/distribution/dist/release
+      - uses: actions/download-artifact@v3
+        with:
+          name: bundle
+          path: platform/distribution/dist/release/offline-bundle
+      - uses: actions/download-artifact@v3
+        with:
+          name: manifest
+          path: platform/distribution/dist/release
+      - name: Blocking release gates (license, secret, image scan, OLM, SBOM, hardening, CVE, docs, bundle)
+        run: bash platform/distribution/scripts/ci-release.sh gates
+
+  publish:
+    runs-on: self-hosted
+    needs: [gates, build-multiarch, bundle]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v3
+        with:
+          name: build
+          path: platform/distribution/dist/release/build
+      - uses: actions/download-artifact@v3
+        with:
+          name: signed
+          path: platform/distribution/dist/release
+      - uses: actions/download-artifact@v3
+        with:
+          name: scan
+          path: platform/distribution/dist/release
+      - uses: actions/download-artifact@v3
+        with:
+          name: bundle
+          path: platform/distribution/dist/release/offline-bundle
+      - uses: actions/download-artifact@v3
+        with:
+          name: manifest
+          path: platform/distribution/dist/release
+      - name: Publish digest-addressed artifacts to the internal OCI registry
+        run: bash platform/distribution/scripts/ci-release.sh publish
+
+  post-release-verification:
+    runs-on: self-hosted
+    needs: [publish, bundle, image-scan-and-cve, release-manifest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v3
+        with:
+          name: signed
+          path: platform/distribution/dist/release
+      - uses: actions/download-artifact@v3
+        with:
+          name: scan
+          path: platform/distribution/dist/release
+      - uses: actions/download-artifact@v3
+        with:
+          name: bundle
+          path: platform/distribution/dist/release/offline-bundle
+      - uses: actions/download-artifact@v3
+        with:
+          name: manifest
+          path: platform/distribution/dist/release
+      - name: Offline bundle import (network blocked), defect ledger and release readiness
+        env:
+          DEFECT_TRACKER_API: ${{ vars.DEFECT_TRACKER_API }}
+          DEFECT_TRACKER_TOKEN: ${{ secrets.DEFECT_TRACKER_TOKEN }}
+        run: bash platform/distribution/scripts/ci-release.sh post-release

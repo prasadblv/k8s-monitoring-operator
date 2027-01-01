@@ -1,0 +1,35 @@
+# Pre-created named objects for the resourceNames-scoped RBAC grants.
+# Kubernetes RBAC cannot scope `create` with resourceNames, so the operator
+# roles only get/update these objects in place. The operator fills the
+# placeholder Secrets/ConfigMap on startup/rotation with update.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-webhook-tls
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: webhook-tls
+type: Opaque
+data: {}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-audit-anchor-signing-key
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: audit-anchor-key
+type: Opaque
+data: {}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: operator-audit-anchor-public-keys
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: audit-anchor-key
+data: {}

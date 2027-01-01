@@ -1,0 +1,350 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u4-otel-pipeline",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.5",
+    "NFR1.6",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.5",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.5",
+    "NFR3.6",
+    "NFR3.7",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR6.5",
+    "NFR6.6",
+    "NFR6.7",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR9.3",
+    "NFR9.4",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR11.1",
+    "NFR11.2",
+    "NFR11.3",
+    "NFR11.4",
+    "NFR11.5",
+    "NFR12.1",
+    "NFR12.2",
+    "NFR12.3"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "Deployment compute/resource sizing baseline 500 nodes/15k pods/50k samples/s collector/broker/backends + capacity fixture CI"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "N/A",
+      "target": "alert evaluation latency owned by Prometheus/U3; U4 pipeline supports evaluation window"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "PD-2 ingest-to-queryable <=30s; Contract 10 status API P95<=200ms/P99<=500ms; backend query latency"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "N/A",
+      "target": "admission evaluation latency owned by U1/U5/U6"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "U4 controllers inside shared manager; fake-client benchmark; config apply/reconcile separation"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "OK",
+      "target": "Performance CI high-cardinality/batch scaling/backpressure tests; SCD-3/SCD-4"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "HA gateway>=2/PDB/broker persistent/manager HA; readiness gating; failover tests/kind e2e"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "Durable collector persistent queue/broker PVC; retry/DLQ/idempotent buffer tests; no silent loss"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "Graceful degradation invalid config preserve/one adapter failure isolated/unsupported vendor/instrumentation no mutation; failure injection tests"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "Leader-elected stateless shared manager; status API fail closed; cert missing fail closed"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "Controller/collector readiness/health metrics + readiness gates"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "Fail-closed validation invalid config preserves previous pipeline; malformed telemetry contract messages DLQ/quarantine; status API auth fail-closed"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "RBAC matrix exact rules/no Secret list-watch/drift tests; tenant isolation CI suite; attribution/quarantine; architecture import boundary"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "TLS-only status API `operator-otel-tls` SANs/401/403/503; collector/broker TLS certs; SecretReference credentials; redaction tests"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "N/A",
+      "target": "CI supply-chain gates owned by U15"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "N/A",
+      "target": "vulnerability disclosure/CVE patch owned by U15"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "N/A",
+      "target": "posture scanning testability owned by U15/security tooling"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "Events/conditions/audit hook refs for config/instrumentation/adapter/batch"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "Metrics/logs/traces/events inventory in monitoring design + bounded labels + loop prevention"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "Alerts table explicit thresholds/windows; SLIs/SLOs incl Contract 10 availability/latency/ingest/cardinality/adapter/CNI status"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "Events/conditions/audit hook refs queryable; dashboards"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "HA/leader-elected shared manager/collector horizontal scale/HPA/partitions; kind scale fixture"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "Per-tenant cardinality limits/overflow/noisy-neighbour high-cardinality CI tests"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "Pluggable streaming/batch backend swap config-only tests; broker profiles; no API change"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "Sampling/downsampling baseline tests; bounded metrics; correlation checks"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "Kubernetes 1.27+ standard APIs/CRDs/workloads/NetworkPolicy; envtest/kind matrix"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "N/A",
+      "target": "eBPF kernel/BTF requirement owned by U11"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "Required multi-arch image digest manifest checks in CI stage 2/8; offline bundle"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "OK",
+      "target": "OTel Collector stable config compatibility tests in CI stages 4/6"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "OK",
+      "target": "U15 Helm/OLM/offline bundle packaging GitOps-compatible rendered manifests; CI render/bundle checks"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "OK",
+      "target": "Air-gapped offline bundle no external network kind e2e in CI stage 6"
+    },
+    {
+      "id": "NFR6.7",
+      "status": "OK",
+      "target": "Collector OTLP to U3 backends + U7/U10/U12/U11/U13 contract integration kind e2e/CI stage 6"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "N/A",
+      "target": "dashboard WCAG/CLI accessibility owned by U8/U9"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "N/A",
+      "target": "time-to-first-value onboarding owned by U8/U9/U15"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "CRD/API docs + docs lint versioned in CI stage 8"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "Actionable secret-free ErrorResponse/conditions/events; ErrorResponse schema/bound tests"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "80% coverage floor excluding generated code in CI stage 0/coverage-check"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "BDD + unit/envtest/kind e2e + tenant isolation + race in CI stages 0-6"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "Linters/security gates in CI stage 8"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "Port/adapter boundary architecture test in CI stage 2; core no cloud SDK"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "Regression per defect/flake tracking/JUnit coverage artifacts in CI stage 0/8"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "Previous-minor upgrade/conversion tests in CI stages 5/6"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "compliance mappings owned by U14"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "N/A",
+      "target": "audit retention store owned by U1/U14"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "OK",
+      "target": "U2/U14 tenant scope for attribution/retention; retention tiers/open C2-A3 handoff to U3; quarantine no tenant data"
+    },
+    {
+      "id": "NFR9.4",
+      "status": "OK",
+      "target": "Data minimisation/redaction summaries/cost/logs/conditions/quarantine"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "OSS-only offline default/no cloud SDK/AGPL separate/pinned images + license gates"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "Shared manager per-pod budget differential pprof + collector/broker/backend overhead table + capacity docs/CI"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "CostMetrics Contract 21 computed by U4 usage aggregator published to U12 in CI contract tests"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "OK",
+      "target": "TelemetrySummary Contract 19 payload/CI contract tests to U10"
+    },
+    {
+      "id": "NFR11.2",
+      "status": "N/A",
+      "target": "unified dashboard/chatbot owned by U8/U9/U10"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "N/A",
+      "target": "RAG pipeline scaling owned by U10"
+    },
+    {
+      "id": "NFR11.4",
+      "status": "N/A",
+      "target": "AI guardrails/security owned by U10"
+    },
+    {
+      "id": "NFR11.5",
+      "status": "N/A",
+      "target": "AI action approvals/audit owned by U10/U14"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "Upgrade fixture preserves CRs/status/broker PVC/collector config; rollback docs"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "OK",
+      "target": "CRD conversion/served-version tests in CI stage 5 via U1 CRD framework"
+    },
+    {
+      "id": "NFR12.3",
+      "status": "N/A",
+      "target": "previous-minor upgrade e2e owned by U1/U15"
+    }
+  ]
+}

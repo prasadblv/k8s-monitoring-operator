@@ -1,0 +1,218 @@
+namespace: monitoring-system
+image:
+  repository: registry.local/platform/operator-core
+  digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  pullPolicy: IfNotPresent
+# All images are local mirror references; air-gapped installs set noExternalFetch
+# and point image.repository at the offline registry mirror.
+airgap:
+  noExternalFetch: true
+manager:
+  replicas: 2
+  leaderElection: true
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 512Mi}
+webhook:
+  replicas: 2
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 100m, memory: 256Mi}
+audit:
+  retentionDays: 90
+webhookConfig:
+  timeoutSeconds: 10
+  failurePolicy: Fail
+# Least-privilege RBAC generated from docs/rbac-matrix.md (drift-checked by
+# platform/operator/internal/rbac). No wildcard resources or verbs.
+rbac:
+  manager:
+    rules:
+      - apiGroups: ["monitoring.platform.io"]
+        resources:
+          - operatorconfigs
+          - managedclusters
+          - upgraderecords
+          - crdversions
+          - admissionwebhookregistrations
+          - otelcollectors
+          - vulnerabilitygatepolicies
+          - securitypolicies
+        verbs: ["get", "list", "watch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["monitoringstacks"]
+        verbs: ["get", "list", "watch", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["monitoringstacks/status"]
+        verbs: ["get", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["otelcollectors"]
+        verbs: ["get", "list", "watch", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["otelcollectors/status"]
+        verbs: ["get", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["instrumentations"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["instrumentations/status"]
+        verbs: ["get", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["batchjobs"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["batchjobs/status"]
+        verbs: ["get", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["tenants"]
+        verbs: ["get", "list", "watch", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["tenants/status"]
+        verbs: ["get", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["namespacemappings"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["namespacemappings/status"]
+        verbs: ["get", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["ebpfagentpolicies"]
+        verbs: ["get", "list", "watch", "create", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["ebpfagentpolicies/status"]
+        verbs: ["get", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources:
+          - operatorconfigs/status
+          - managedclusters/status
+          - discoverysnapshots/status
+          - upgraderecords/status
+        verbs: ["get", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["discoverysnapshots"]
+        verbs: ["get", "list", "watch", "create", "update", "patch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["auditdecisionrecords", "auditanchors"]
+        verbs: ["create", "get", "list", "watch"]
+      - apiGroups: [""]
+        resources: ["nodes", "namespaces", "pods"]
+        verbs: ["get", "list", "watch"]
+      - apiGroups: [""]
+        resources: ["services", "serviceaccounts"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      # resourceNames cannot scope create; named objects are pre-created by
+      # templates/bootstrap.yaml and updated in place.
+      - apiGroups: [""]
+        resources: ["secrets"]
+        resourceNames: ["operator-webhook-tls", "operator-audit-anchor-signing-key"]
+        verbs: ["get", "update"]
+      # U3 narrow secret exception: dynamic per-stack Secrets; no
+      # list/watch/delete, controller owner/label guard enforced.
+      - apiGroups: [""]
+        resources: ["secrets"]
+        verbs: ["get", "create", "update"]
+      - apiGroups: [""]
+        resources: ["configmaps"]
+        resourceNames: ["operator-audit-anchor-public-keys"]
+        verbs: ["get", "update"]
+      - apiGroups: [""]
+        resources: ["configmaps"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: [""]
+        resources: ["events"]
+        verbs: ["create", "patch"]
+      # U2-owned child resource cleanup: delete limited to U2-owned child kinds.
+      - apiGroups: [""]
+        resources: ["resourcequotas", "limitranges"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: ["rbac.authorization.k8s.io"]
+        resources: ["rolebindings"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: ["rbac.authorization.k8s.io"]
+        resources: ["roles"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: ["rbac.authorization.k8s.io"]
+        resources: ["clusterroles"]
+        resourceNames: ["view", "edit", "admin"]
+        verbs: ["bind"]
+      - apiGroups: ["rbac.authorization.k8s.io"]
+        resources: ["clusterroles"]
+        resourceNames: ["monitoring-stack-tenant-proxy"]
+        verbs: ["bind"]
+      - apiGroups: ["authentication.k8s.io"]
+        resources: ["tokenreviews"]
+        verbs: ["create"]
+      - apiGroups: ["authorization.k8s.io"]
+        resources: ["subjectaccessreviews"]
+        verbs: ["create"]
+      - apiGroups: ["admissionregistration.k8s.io"]
+        resources: ["validatingwebhookconfigurations"]
+        resourceNames: ["operator-core-admission"]
+        verbs: ["get", "update"]
+      - apiGroups: ["admissionregistration.k8s.io"]
+        resources: ["mutatingwebhookconfigurations"]
+        resourceNames: ["operator-core-instrumentation"]
+        verbs: ["get", "update"]
+      - apiGroups: ["apps"]
+        resources: ["deployments", "statefulsets"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: ["apps"]
+        resources: ["daemonsets"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: ["policy"]
+        resources: ["poddisruptionbudgets"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: ["networking.k8s.io"]
+        resources: ["networkpolicies"]
+        verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+      - apiGroups: ["storage.k8s.io"]
+        resources: ["storageclasses"]
+        verbs: ["get", "list", "watch"]
+      - apiGroups: ["coordination.k8s.io"]
+        resources: ["leases"]
+        verbs: ["get", "list", "watch", "create", "update", "patch"]
+      - apiGroups: ["cert-manager.io"]
+        resources: ["certificates"]
+        verbs: ["get", "list", "watch"]
+  tenant-proxy:
+    rules:
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["monitoringstacks"]
+        verbs: ["get", "list", "watch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["namespacemappings"]
+        verbs: ["get", "list", "watch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["tenants"]
+        verbs: ["get", "list", "watch"]
+  webhook:
+    rules:
+      - apiGroups: ["monitoring.platform.io"]
+        resources: ["auditdecisionrecords"]
+        verbs: ["create", "get", "list", "watch"]
+      - apiGroups: ["monitoring.platform.io"]
+        resources:
+          - managedclusters
+          - discoverysnapshots
+          - tenants
+          - namespacemappings
+          - ebpfagentpolicies
+          - monitoringstacks
+          - otelcollectors
+          - instrumentations
+          - batchjobs
+          - vulnerabilitygatepolicies
+          - securitypolicies
+        verbs: ["get", "list", "watch"]
+      - apiGroups: [""]
+        resources: ["secrets"]
+        resourceNames: ["operator-webhook-tls"]
+        verbs: ["get"]
+      - apiGroups: ["admissionregistration.k8s.io"]
+        resources: ["validatingwebhookconfigurations"]
+        resourceNames: ["operator-core-admission"]
+        verbs: ["get", "update"]
+      - apiGroups: ["admissionregistration.k8s.io"]
+        resources: ["mutatingwebhookconfigurations"]
+        resourceNames: ["operator-core-instrumentation"]
+        verbs: ["get", "update"]

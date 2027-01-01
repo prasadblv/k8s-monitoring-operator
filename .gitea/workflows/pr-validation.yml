@@ -1,0 +1,97 @@
+name: pr-validation
+# Self-hosted Gitea Actions / GitHub-compatible PR validation pipeline.
+# Every job is blocking; security gates fail on Critical/High findings. The
+# image scan job builds the operator image and requires a real scanner
+# (trivy/grype) on the self-hosted runner; missing tooling fails the job rather
+# than reporting a skip as success.
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+
+jobs:
+  preflight:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pinned toolchain and generated manifest drift
+        run: make verify-manifests
+      - name: Packaging lint (bash -n, gofmt, go vet, YAML/workflow parse)
+        run: make package-lint
+
+  secret-scan:
+    runs-on: self-hosted
+    needs: preflight
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret scan (all repository text files)
+        run: bash platform/distribution/scripts/secret-scan.sh
+
+  lint-and-unit-contract:
+    runs-on: self-hosted
+    needs: preflight
+    steps:
+      - uses: actions/checkout@v4
+      - name: Packaging unit tests and coverage floor (>=80%)
+        run: make package-test
+      - name: Operator lint and contract tests
+        run: |
+          make lint
+          make test-contracts
+
+  license-gate:
+    runs-on: self-hosted
+    needs: preflight
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate CycloneDX SBOM for the license gate
+        run: make package-sbom
+      - name: License allowlist / AGPL boundary / expiring exceptions
+        env:
+          LICENSE_SBOM: platform/distribution/dist/sbom.json
+        run: make package-license
+
+  image-scan-and-olmv:
+    runs-on: self-hosted
+    needs: preflight
+    steps:
+      - uses: actions/checkout@v4
+      - name: OLM bundle/CSV validation and scorecard
+        run: make package-olm
+      - name: Build operator image for scanning
+        run: docker build -t operator-core:pr platform/operator
+      - name: Container image scan (Critical/High block) writing report and CVE findings
+        run: |
+          bash platform/distribution/scripts/image-scan.sh \
+            --image operator-core:pr \
+            --report-out platform/distribution/dist/pr/image-scan-report.json \
+            --cve-findings-out platform/distribution/dist/pr/cve-findings.json \
+            --require-scanner
+      - name: CVE patch-response gate on the real scan findings
+        run: bash platform/distribution/scripts/cve-check.sh --findings platform/distribution/dist/pr/cve-findings.json
+
+  sbom-sign-dryrun:
+    runs-on: self-hosted
+    needs: preflight
+    steps:
+      - uses: actions/checkout@v4
+      - name: SBOM/signature fixtures, workflow dry-run and optional external tool notices
+        run: make package-build-dryrun
+
+  airgap-offline-validation:
+    runs-on: self-hosted
+    needs: preflight
+    steps:
+      - uses: actions/checkout@v4
+      - name: Network-blocked offline bundle import and refresh
+        run: make package-test-offline
+
+  docs-and-security-policy:
+    runs-on: self-hosted
+    needs: preflight
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docs, SECURITY.md, trust anchor and traceability
+        run: |
+          make package-verify
+          bash platform/distribution/scripts/check-docs.sh

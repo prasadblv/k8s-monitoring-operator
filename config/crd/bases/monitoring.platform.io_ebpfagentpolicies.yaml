@@ -1,0 +1,137 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: ebpfagentpolicies.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: EbpfAgentPolicy
+    listKind: EbpfAgentPolicyList
+    plural: ebpfagentpolicies
+    shortNames:
+    - eap
+    singular: ebpfagentpolicy
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              EbpfAgentPolicySpec describes enablement, ServiceAccount isolation and
+              hardening evidence requirements for the eBPF agent.
+            properties:
+              enabled:
+                default: false
+                description: Enabled controls whether the eBPF agent may be deployed;
+                  default false.
+                type: boolean
+              imageHardeningValidated:
+                default: false
+                description: |-
+                  ImageHardeningValidated records that image hardening was validated by a
+                  security test (required when enabled; default false).
+                type: boolean
+              isolatedFromOperatorRBAC:
+                default: true
+                description: |-
+                  IsolatedFromOperatorRBAC requires isolation from operator RBAC
+                  (default true).
+                type: boolean
+              minimalPrivileges:
+                description: |-
+                  MinimalPrivileges lists the minimal capabilities/privileges granted to
+                  the agent; wildcard or cluster-admin privileges are rejected.
+                items:
+                  type: string
+                type: array
+              securityTestRef:
+                description: |-
+                  SecurityTestRef references the passing security-test evidence
+                  (required when enabled).
+                type: string
+              serviceAccountName:
+                default: ebpf-agent
+                description: |-
+                  ServiceAccountName is the dedicated ServiceAccount for the agent; it
+                  must never reuse an operator ServiceAccount.
+                type: string
+            type: object
+          status:
+            description: EbpfAgentPolicyStatus reports validation state.
+            properties:
+              conditions:
+                description: Conditions carry PascalCase conditions (Ready etc.).
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              observedGeneration:
+                description: ObservedGeneration mirrors metadata.generation.
+                format: int64
+                type: integer
+              validated:
+                description: Validated is true when the policy passed validation.
+                type: boolean
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

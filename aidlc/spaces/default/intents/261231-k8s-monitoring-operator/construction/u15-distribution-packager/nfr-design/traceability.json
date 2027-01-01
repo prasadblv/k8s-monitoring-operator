@@ -1,0 +1,13 @@
+{
+  "stage": "nfr-design",
+  "unit": "u15-distribution-packager",
+  "upstream_ids": ["NFR3.4", "NFR3.5", "NFR10.1", "NFR6.6", "NFR3.2", "NFR3.1"],
+  "coverage": [
+    { "id": "NFR3.4", "status": "OK", "target": "PSD-1/PSD-2: blocking CI supply-chain gates (secret scan, SAST/SCA, manifest/container scan, license gate) + CycloneDX SBOM, cosign-compatible signature, SLSA-style provenance and Contract 28 build manifest refs" },
+    { "id": "NFR3.5", "status": "OK", "target": "PSD-1 vulnerability disclosure & CVE response design (SECURITY.md owner/channel, Critical/High ≤7d and others ≤30d patch targets tracked in release readiness, exception process) + PSD-3 weekly security/monthly bundle refresh" },
+    { "id": "NFR10.1", "status": "OK", "target": "PSD-1/PSD-5: OSS-first self-hostable packaging tooling; permissive license allowlist gate; AGPL never in operator image; no cloud-managed/proprietary dependency" },
+    { "id": "NFR6.6", "status": "OK", "target": "PSD-3: single offline OCI bundle (images, charts, manifests, OLM prerequisites, vulnerability DBs, docs) with weekly/monthly refresh and zero outbound fetch during install/refresh" },
+    { "id": "NFR3.2", "status": "OK", "target": "PSD-4: distroless/minimal images, non-root, read-only rootfs, dropped capabilities, seccomp/AppArmor, generated manifest securityContext defaults and policy assertions" },
+    { "id": "NFR3.1", "status": "OK", "target": "PSD-3/PSD-6: OCI bundle carries scanner vulnerability DBs for U6; bundle validation fails closed if DB missing so admission fail-closed posture is not weakened" }
+  ]
+}

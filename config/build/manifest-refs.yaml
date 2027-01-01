@@ -1,0 +1,14 @@
+# U1 -> U15 Contract 28 build manifest references.
+# U1 provides repository/digest/version, CRD/RBAC/webhook manifest refs and
+# license metadata. U15 supplies the SBOM, signature/provenance and OLM bundle
+# references; placeholder values below are replaced by the release pipeline.
+repository: registry.local/platform/operator-core
+digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+version: 0.1.0-alpha.1
+sbomRef: oci://registry.local/platform/operator-core-sbom:0.1.0-alpha.1
+signatureRef: oci://registry.local/platform/operator-core-signatures:0.1.0-alpha.1
+crdManifestsRef: config/crd/bases
+rbacManifestsRef: config/rbac/role.yaml
+webhookManifestsRef: config/webhook/webhook.yaml
+olmBundleRef: config/olm
+license: Apache-2.0

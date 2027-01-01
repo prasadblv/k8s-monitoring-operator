@@ -1,0 +1,3 @@
+OperatorCore ({{ .Chart.Version }}) installed in namespace {{ .Values.namespace }}.
+Air-gapped mode: {{ .Values.airgap.noExternalFetch }} — all images resolve from the local mirror
+({{ .Values.image.repository }}@{{ .Values.image.digest }}); no external network fetch is performed.

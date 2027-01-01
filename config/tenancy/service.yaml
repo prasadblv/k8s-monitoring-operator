@@ -1,0 +1,21 @@
+# U2 TenancyManager Contract 8/22/26 tenant-scope API Service.
+# Contracted Service port is 8443; the Service targets pod port 8445 because
+# U1's internal metrics/health server already binds pod port 8444.
+apiVersion: v1
+kind: Service
+metadata:
+  name: tenancy-manager
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    app.kubernetes.io/component: tenancy-manager
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: operator-core
+    app.kubernetes.io/component: manager
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8445
+      protocol: TCP

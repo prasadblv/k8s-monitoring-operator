@@ -1,0 +1,3 @@
+# License exceptions (BR1.7). Each entry requires justification, owner and a
+# future expiry date; expired exceptions fail CI. Empty by default.
+exceptions: []

@@ -1,0 +1,23 @@
+# U4 OTelPipeline Contract 10 status API Service.
+# Contracted Service port is 8443; it targets pod port 8447 so the dedicated
+# TLS status listener stays separate from the admission (8443), internal
+# metrics/health (8444), tenancy API (8445) and monitoring status (8446)
+# pod listeners.
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-pipeline
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    app.kubernetes.io/component: otel-pipeline
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: operator-core
+    app.kubernetes.io/component: manager
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8447
+      protocol: TCP

@@ -1,0 +1,158 @@
+# Default offline in-cluster contract broker (monitoring-kafka) for Contracts
+# 19/20/21/23. It runs the operator-core image in --mode=offline-broker: a
+# TLS/mTLS endpoint speaking the documented framed-JSON produce/fetch protocol
+# (8-digit length prefix + JSON frame; see docs/otel-pipeline.md and
+# platform/operator/internal/otel/offline_broker.go), backed by the 50Gi PVC
+# data directory. Server cert monitoring-kafka-tls; mTLS client certs are
+# namespace-local monitoring-kafka-client-tls Secrets.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: monitoring-kafka-topics
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: monitoring-kafka
+data:
+  topics.json: |
+    [
+      {"name": "telemetry.summaries", "partitions": 3, "replicationFactor": 1, "retentionHours": 24},
+      {"name": "ebpf.profiles", "partitions": 3, "replicationFactor": 1, "retentionHours": 24},
+      {"name": "cost.metrics", "partitions": 3, "replicationFactor": 1, "retentionHours": 24},
+      {"name": "cni.csi.metrics", "partitions": 3, "replicationFactor": 1, "retentionHours": 24}
+    ]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: monitoring-kafka
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: monitoring-kafka
+    app.kubernetes.io/managed-by: operator-core-u4
+  annotations:
+    monitoring.platform.io/broker-protocol: operator-core-offline-broker-framed-json-v1
+    monitoring.platform.io/broker-runtime: operator-core --mode=offline-broker
+spec:
+  serviceName: kafka
+  replicas: 1
+  podManagementPolicy: Parallel
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: monitoring-kafka
+        app.kubernetes.io/managed-by: operator-core-u4
+    spec:
+      serviceAccountName: operator-core-manager
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: broker
+          image: registry.local/platform/operator-core@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          imagePullPolicy: IfNotPresent
+          args:
+            - --mode=offline-broker
+            - --broker-bind-address=:9092
+            - --broker-data-dir=/var/lib/kafka/data
+            - --broker-tls-cert=/etc/kafka/tls/tls.crt
+            - --broker-tls-key=/etc/kafka/tls/tls.key
+            - --broker-tls-ca=/etc/kafka/tls/ca.crt
+          ports:
+            - name: tls
+              containerPort: 9092
+              protocol: TCP
+            - name: controller
+              containerPort: 9093
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+            appArmorProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/kafka/data
+            - name: tls
+              mountPath: /etc/kafka/tls
+              readOnly: true
+          livenessProbe:
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          readinessProbe:
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: tls
+          secret:
+            secretName: monitoring-kafka-tls
+            optional: true
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 50Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: monitoring-kafka
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: monitoring-kafka
+  ports:
+    - name: tls
+      port: 9092
+      targetPort: 9092
+      protocol: TCP
+    - name: controller
+      port: 9093
+      targetPort: 9093
+      protocol: TCP
+---
+# Headless service for StatefulSet stable DNS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-headless
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: monitoring-kafka
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: monitoring-kafka
+  ports:
+    - name: tls
+      port: 9092
+      targetPort: 9092
+      protocol: TCP

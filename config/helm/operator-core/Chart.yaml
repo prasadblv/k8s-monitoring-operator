@@ -1,0 +1,11 @@
+apiVersion: v2
+name: operator-core
+description: Monitoring Platform Operator Core (U1)
+type: application
+version: 0.1.0-alpha.1
+appVersion: "0.1.0-alpha.1"
+license: Apache-2.0
+keywords:
+  - monitoring
+  - operator
+  - security

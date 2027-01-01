@@ -1,0 +1,14 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u15-distribution-packager",
+  "upstream_ids": ["NFR3.4", "NFR3.5", "NFR6.6", "NFR10.1", "NFR3.2", "NFR3.1", "NFR6.3"],
+  "coverage": [
+    { "id": "NFR3.4", "status": "OK", "target": "CI runner/gate stages + internal OCI registry/artifact store + out-of-band trusted-signers trust anchor for CycloneDX SBOM, signatures/provenance/checksums, container image scan (Trivy/Grype blocking), pre-publish OLM bundle/CSV validation + scorecard and Contract 28 build manifest refs" },
+    { "id": "NFR3.5", "status": "OK", "target": "Release readiness/pipeline config: SECURITY.md presence/content check, CVE patch-response check blocking release when open Critical/High items exceed 7/30-day targets, scheduled vulnerability DB mirror refresh (weekly security/monthly general)" },
+    { "id": "NFR6.6", "status": "OK", "target": "Air-gapped offline OCI bundle infrastructure: bundle assembly/publish to internal registry (charts as OCI artifacts), content index (images/charts/manifests/OLM/vuln-db/docs), scheduled refresh job, offline import validation with zero outbound fetch" },
+    { "id": "NFR10.1", "status": "OK", "target": "Self-hostable open-source CI runners (self-managed GitLab CE/Gitea Actions) / OCI registry / mirror and license allowlist gate; no cloud-managed or proprietary packaging service" },
+    { "id": "NFR3.2", "status": "OK", "target": "Multi-stage distroless Dockerfiles, non-root/read-only rootfs/drop ALL/seccomp/AppArmor hardening and generated manifest securityContext defaults enforced by CI manifest policy tests" },
+    { "id": "NFR3.1", "status": "N/A", "target": "blocked pending shared U15→U6 vulnerability-DB contract: SCANNER_DB_DIR/index.json/freshness/checksum/fail-closed design exists in security-design PSD-3 but is not yet pinned by a shared contract; add contract in Contract Design before bundle layout implementation and U6 integration" },
+    { "id": "NFR6.3", "status": "OK", "target": "Multi-arch linux/amd64 + linux/arm64 OCI image index build in release pipeline and packaging_multiarch_platforms_total metric (targets >=2)" }
+  ]
+}

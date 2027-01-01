@@ -1,0 +1,111 @@
+# U3 MonitoringStackManager NetworkPolicies.
+# - Status API (pod listener 8446 behind Service monitoring-stack-manager:8443)
+#   accepts ingress only from monitoring-system, observability and namespaces
+#   opted in with monitoring.platform.io/monitoring-stack-consumer: "true".
+# - Operator manager egress to U3 stack management targets: OTel collector pods
+#   (4317/4318), the shared operator manager pod for the tenancy API (8445),
+#   U3-managed stack components (Grafana 3000, backends 8446) selected by the
+#   U3 labels, and attach endpoints in namespaces opted in with
+#   monitoring.platform.io/stack-attach-endpoint: "true" over 443.
+#   Per-install attach CIDR/namespace egress rules are rendered by the
+#   controller from operator ConfigMap keys stack.attachEndpointCIDRs,
+#   stack.attachEndpointNamespaces, stack.attachGrafanaCIDRs and
+#   mimir.objectStore (docs/network-policy.md, docs/monitoring-stack.md).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: monitoring-stack-manager-allow-https-8446
+  namespace: monitoring-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: operator-core
+      app.kubernetes.io/component: manager
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+        - namespaceSelector:
+            matchLabels:
+              monitoring.platform.io/monitoring-stack-consumer: "true"
+      ports:
+        - protocol: TCP
+          port: 8446
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: operator-core-monitoring-egress
+  namespace: monitoring-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: operator-core
+      app.kubernetes.io/component: manager
+  policyTypes:
+    - Egress
+  egress:
+    # U4 OTel collectors (gRPC 4317, HTTP 4318) in any namespace.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-collector
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+    # TenancyManager Contract 22/26 scope API pods (operator-core pods :8445).
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: operator-core
+              app.kubernetes.io/component: manager
+      ports:
+        - protocol: TCP
+          port: 8445
+    # U3-managed Grafana (3000) and backends (8446) in any namespace.
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/managed-by: operator-core-u3
+              monitoring.platform.io/component: grafana
+      ports:
+        - protocol: TCP
+          port: 3000
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/managed-by: operator-core-u3
+      ports:
+        - protocol: TCP
+          port: 8446
+    # Attach endpoints in opted-in namespaces; patch/extend with the exact
+    # operator ConfigMap CIDR/namespace allowlists for the install.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              monitoring.platform.io/stack-attach-endpoint: "true"
+      ports:
+        - protocol: TCP
+          port: 443
+    # U4 in-cluster offline broker monitoring-kafka (TLS 9092) for Contracts
+    # 19/20/21/23; preserves all U1/U2/U3 egress rules above.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: monitoring-kafka
+      ports:
+        - protocol: TCP
+          port: 9092

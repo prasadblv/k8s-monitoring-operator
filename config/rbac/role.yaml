@@ -1,0 +1,302 @@
+# Least-privilege RBAC for U1 OperatorCore, generated from the documented
+# matrix in docs/rbac-matrix.md. CI drift check: platform/operator/internal/rbac.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: operator-core-manager
+  namespace: monitoring-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: operator-core-webhook
+  namespace: monitoring-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: operator-core-manager
+rules:
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["operatorconfigs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["operatorconfigs/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["managedclusters"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["managedclusters/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["discoverysnapshots"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["discoverysnapshots/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["upgraderecords"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["upgraderecords/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["crdversions"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["admissionwebhookregistrations"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["auditdecisionrecords"]
+    verbs: ["create", "get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["auditanchors"]
+    verbs: ["create", "get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["tenants"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["tenants/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["namespacemappings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["namespacemappings/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["ebpfagentpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["ebpfagentpolicies/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["monitoringstacks"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["monitoringstacks/status"]
+    verbs: ["get", "update", "patch"]
+  # U4 OTelPipeline: OTelCollector lifecycle (C3-A2/A3), Instrumentation
+  # (C3-A1) and BatchJob (C3-A4) controllers.
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["otelcollectors"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["otelcollectors/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["instrumentations"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["instrumentations/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["batchjobs"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["batchjobs/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["vulnerabilitygatepolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["securitypolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # resourceNames cannot scope create in Kubernetes RBAC, so create is not
+  # granted; the named Secrets and ConfigMap are pre-created by the install
+  # manifests (config/manager/bootstrap.yaml) and only updated in place.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["operator-webhook-tls", "operator-audit-anchor-signing-key"]
+    verbs: ["get", "update"]
+  # U3 narrow secret exception: per-stack controller-generated Secrets
+  # (monitoring-stack-<stack>-grafana-admin, -tenant-proxy-token) have dynamic
+  # names that cannot be resourceNames-scoped. get/create/update only (no
+  # list/watch/delete), gated by the controller's owner/label guard.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "create", "update"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["operator-audit-anchor-public-keys"]
+    verbs: ["get", "update"]
+  # U3 controller-guarded per-stack rule and Alertmanager ConfigMaps.
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingwebhookconfigurations"]
+    resourceNames: ["operator-core-admission"]
+    verbs: ["get", "update"]
+  # U1-owned auto-instrumentation webhook CA bundle publication (R-01).
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["mutatingwebhookconfigurations"]
+    resourceNames: ["operator-core-instrumentation"]
+    verbs: ["get", "update"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+  # U2-owned child resource cleanup: delete is limited to U2-owned child kinds
+  # (never namespaces, workloads, tenant data or audit records).
+  - apiGroups: [""]
+    resources: ["resourcequotas", "limitranges"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["rolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Bind only the three built-in tenant ClusterRoles (view/edit/admin) plus the
+  # pre-created shared read-only monitoring-stack-tenant-proxy ClusterRole for
+  # stack TenantQueryProxy ServiceAccounts; no escalate verb and no privileged
+  # administrator binding.
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles"]
+    resourceNames: ["view", "edit", "admin"]
+    verbs: ["bind"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles"]
+    resourceNames: ["monitoring-stack-tenant-proxy"]
+    verbs: ["bind"]
+  # Tenancy scope API authenticates bearer tokens and authorizes tenancy reads
+  # via Kubernetes TokenReview/SubjectAccessReview.
+  - apiGroups: ["authentication.k8s.io"]
+    resources: ["tokenreviews"]
+    verbs: ["create"]
+  - apiGroups: ["authorization.k8s.io"]
+    resources: ["subjectaccessreviews"]
+    verbs: ["create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # U4 collector workloads (owned, owner/label guarded): agent DaemonSet,
+  # gateway StatefulSet, sidecar mutation via U1 webhook (no workload patch).
+  - apiGroups: ["apps"]
+    resources: ["daemonsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["cert-manager.io"]
+    resources: ["certificates"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: operator-core-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: operator-core-manager
+subjects:
+  - kind: ServiceAccount
+    name: operator-core-manager
+    namespace: monitoring-system
+---
+# Shared read-only ClusterRole bound by U3-rendered per-stack RoleBindings for
+# each TenantQueryProxy ServiceAccount.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: monitoring-stack-tenant-proxy
+rules:
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["monitoringstacks"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["namespacemappings"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["tenants"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: operator-core-webhook
+rules:
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["auditdecisionrecords"]
+    verbs: ["create", "get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["managedclusters"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["discoverysnapshots"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["tenants"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["namespacemappings"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["ebpfagentpolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["monitoringstacks"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["otelcollectors", "instrumentations", "batchjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["vulnerabilitygatepolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.platform.io"]
+    resources: ["securitypolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["operator-webhook-tls"]
+    verbs: ["get"]
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingwebhookconfigurations"]
+    resourceNames: ["operator-core-admission"]
+    verbs: ["get", "update"]
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["mutatingwebhookconfigurations"]
+    resourceNames: ["operator-core-instrumentation"]
+    verbs: ["get", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: operator-core-webhook
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: operator-core-webhook
+subjects:
+  - kind: ServiceAccount
+    name: operator-core-webhook
+    namespace: monitoring-system

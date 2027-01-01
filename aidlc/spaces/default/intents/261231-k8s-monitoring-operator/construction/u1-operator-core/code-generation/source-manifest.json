@@ -1,0 +1,24 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-operator-core",
+  "version": 1,
+  "writes": [
+    { "path": "Makefile" },
+    { "path": "config/" },
+    { "path": "docs/" },
+    { "path": "platform/operator/.dockerignore" },
+    { "path": "platform/operator/.gitignore" },
+    { "path": "platform/operator/.golangci.yml" },
+    { "path": "platform/operator/Dockerfile" },
+    { "path": "platform/operator/Makefile" },
+    { "path": "platform/operator/README.md" },
+    { "path": "platform/operator/go.mod" },
+    { "path": "platform/operator/go.sum" },
+    { "path": "platform/operator/api/" },
+    { "path": "platform/operator/cmd/" },
+    { "path": "platform/operator/hack/" },
+    { "path": "platform/operator/internal/" },
+    { "path": "platform/operator/scripts/" },
+    { "path": "platform/operator/test/" }
+  ]
+}

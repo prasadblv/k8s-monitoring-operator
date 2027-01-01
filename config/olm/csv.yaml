@@ -1,0 +1,381 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: ClusterServiceVersion
+metadata:
+  name: operator-core.v0.1.0-alpha.1
+  namespace: monitoring-system
+  annotations:
+    alm-examples: '[{"apiVersion":"monitoring.platform.io/v1alpha1","kind":"OperatorConfig","metadata":{"name":"operator-config"},"spec":{"mode":"normal","deletionRequested":false}}]'
+    capabilities: Basic Install
+    categories: Monitoring
+    containerImage: registry.local/platform/operator-core@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    createdAt: "2026-01-01T00:00:00Z"
+    operators.operatorframework.io/builder: operator-sdk
+    operators.operatorframework.io/project_layout: go.kubebuilder.io/v4
+    monitoring.platform.io/license: Apache-2.0
+    monitoring.platform.io/agpl-boundary: Grafana is deployed separately and never linked into the operator binary
+spec:
+  displayName: Monitoring Platform Operator Core
+  description: "Operator core (U1): CRD framework, discovery, admission gate, audit decision log and lifecycle."
+  version: 0.1.0-alpha.1
+  maturity: alpha
+  license:
+    name: Apache-2.0
+  provider:
+    name: Monitoring Platform Team
+  keywords:
+    - monitoring
+    - operator
+    - security
+  replaces: operator-core.v0.0.9-alpha.1
+  installModes:
+    - type: OwnNamespace
+      supported: true
+    - type: SingleNamespace
+      supported: false
+    - type: MultiNamespace
+      supported: false
+    - type: AllNamespaces
+      supported: true
+  install:
+    strategy: deployment
+    spec:
+      clusterPermissions:
+        - serviceAccountName: operator-core-manager
+          rules:
+            - apiGroups: ["monitoring.platform.io"]
+              resources:
+                - operatorconfigs
+                - managedclusters
+                - upgraderecords
+                - crdversions
+                - admissionwebhookregistrations
+                - otelcollectors
+                - instrumentations
+                - batchjobs
+                - vulnerabilitygatepolicies
+                - securitypolicies
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["monitoringstacks"]
+              verbs: ["get", "list", "watch", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["monitoringstacks/status"]
+              verbs: ["get", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["otelcollectors"]
+              verbs: ["get", "list", "watch", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["otelcollectors/status"]
+              verbs: ["get", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["instrumentations"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["instrumentations/status"]
+              verbs: ["get", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["batchjobs"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["batchjobs/status"]
+              verbs: ["get", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["tenants"]
+              verbs: ["get", "list", "watch", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["tenants/status"]
+              verbs: ["get", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["namespacemappings"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["namespacemappings/status"]
+              verbs: ["get", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["ebpfagentpolicies"]
+              verbs: ["get", "list", "watch", "create", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["ebpfagentpolicies/status"]
+              verbs: ["get", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources:
+                - operatorconfigs/status
+                - managedclusters/status
+                - discoverysnapshots/status
+                - upgraderecords/status
+              verbs: ["get", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["discoverysnapshots"]
+              verbs: ["get", "list", "watch", "create", "update", "patch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["auditdecisionrecords", "auditanchors"]
+              verbs: ["create", "get", "list", "watch"]
+            - apiGroups: [""]
+              resources: ["nodes", "namespaces", "pods"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: [""]
+              resources: ["services", "serviceaccounts"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            # resourceNames cannot scope create; named objects are pre-created
+            # by config/olm/prerequisites.yaml and updated in place.
+            - apiGroups: [""]
+              resources: ["secrets"]
+              resourceNames: ["operator-webhook-tls", "operator-audit-anchor-signing-key"]
+              verbs: ["get", "update"]
+            # U3 narrow secret exception: dynamic per-stack Secrets; no
+            # list/watch/delete, controller owner/label guard enforced.
+            - apiGroups: [""]
+              resources: ["secrets"]
+              verbs: ["get", "create", "update"]
+            - apiGroups: [""]
+              resources: ["configmaps"]
+              resourceNames: ["operator-audit-anchor-public-keys"]
+              verbs: ["get", "update"]
+            - apiGroups: [""]
+              resources: ["configmaps"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: [""]
+              resources: ["events"]
+              verbs: ["create", "patch"]
+            # U2-owned child resource cleanup: delete limited to U2-owned child kinds.
+            - apiGroups: [""]
+              resources: ["resourcequotas", "limitranges"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["rbac.authorization.k8s.io"]
+              resources: ["rolebindings"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["rbac.authorization.k8s.io"]
+              resources: ["roles"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["rbac.authorization.k8s.io"]
+              resources: ["clusterroles"]
+              resourceNames: ["view", "edit", "admin"]
+              verbs: ["bind"]
+            - apiGroups: ["rbac.authorization.k8s.io"]
+              resources: ["clusterroles"]
+              resourceNames: ["monitoring-stack-tenant-proxy"]
+              verbs: ["bind"]
+            - apiGroups: ["authentication.k8s.io"]
+              resources: ["tokenreviews"]
+              verbs: ["create"]
+            - apiGroups: ["authorization.k8s.io"]
+              resources: ["subjectaccessreviews"]
+              verbs: ["create"]
+            - apiGroups: ["admissionregistration.k8s.io"]
+              resources: ["validatingwebhookconfigurations"]
+              resourceNames: ["operator-core-admission"]
+              verbs: ["get", "update"]
+            - apiGroups: ["admissionregistration.k8s.io"]
+              resources: ["mutatingwebhookconfigurations"]
+              resourceNames: ["operator-core-instrumentation"]
+              verbs: ["get", "update"]
+            - apiGroups: ["apps"]
+              resources: ["deployments", "statefulsets"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["apps"]
+              resources: ["daemonsets"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["policy"]
+              resources: ["poddisruptionbudgets"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["networking.k8s.io"]
+              resources: ["networkpolicies"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["storage.k8s.io"]
+              resources: ["storageclasses"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["coordination.k8s.io"]
+              resources: ["leases"]
+              verbs: ["get", "list", "watch", "create", "update", "patch"]
+            - apiGroups: ["cert-manager.io"]
+              resources: ["certificates"]
+              verbs: ["get", "list", "watch"]
+        - serviceAccountName: operator-core-webhook
+          rules:
+            - apiGroups: ["monitoring.platform.io"]
+              resources: ["auditdecisionrecords"]
+              verbs: ["create", "get", "list", "watch"]
+            - apiGroups: ["monitoring.platform.io"]
+              resources:
+                - managedclusters
+                - discoverysnapshots
+                - tenants
+                - namespacemappings
+                - ebpfagentpolicies
+                - monitoringstacks
+                - otelcollectors
+                - instrumentations
+                - batchjobs
+                - vulnerabilitygatepolicies
+                - securitypolicies
+              verbs: ["get", "list", "watch"]
+            - apiGroups: [""]
+              resources: ["secrets"]
+              resourceNames: ["operator-webhook-tls"]
+              verbs: ["get"]
+            - apiGroups: ["admissionregistration.k8s.io"]
+              resources: ["validatingwebhookconfigurations"]
+              resourceNames: ["operator-core-admission"]
+              verbs: ["get", "update"]
+            - apiGroups: ["admissionregistration.k8s.io"]
+              resources: ["mutatingwebhookconfigurations"]
+              resourceNames: ["operator-core-instrumentation"]
+              verbs: ["get", "update"]
+      deployments:
+        - name: operator-core-manager
+          spec:
+            replicas: 2
+            selector:
+              matchLabels:
+                app.kubernetes.io/name: operator-core
+            template:
+              metadata:
+                labels:
+                  app.kubernetes.io/name: operator-core
+              spec:
+                serviceAccountName: operator-core-manager
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 65532
+                  runAsGroup: 65532
+                  seccompProfile:
+                    type: RuntimeDefault
+                containers:
+                  - name: manager
+                    image: registry.local/platform/operator-core@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+                    args: ["--enable-controllers=true", "--enable-webhook=true"]
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      runAsNonRoot: true
+                      capabilities:
+                        drop: ["ALL"]
+                      seccompProfile:
+                        type: RuntimeDefault
+                      appArmorProfile:
+                        type: RuntimeDefault
+  webhookdefinitions:
+    - type: ValidatingAdmissionWebhook
+      admissionReviewVersions: ["v1"]
+      containerPort: 8443
+      deploymentName: operator-core-webhook
+      failurePolicy: Fail
+      generateName: operator-core-admission-
+      sideEffects: None
+      targetPort: 8443
+      timeoutSeconds: 10
+      webhookPath: /api/v1/admission/validate
+      rules:
+        - apiGroups: [""]
+          apiVersions: ["v1"]
+          operations: ["CREATE", "UPDATE"]
+          resources: ["pods"]
+          scope: "*"
+        - apiGroups: ["apps"]
+          apiVersions: ["v1"]
+          operations: ["CREATE", "UPDATE"]
+          resources: ["deployments", "statefulsets", "daemonsets"]
+          scope: "*"
+        - apiGroups: ["monitoring.platform.io"]
+          apiVersions: ["v1alpha1"]
+          operations: ["CREATE", "UPDATE", "DELETE"]
+          resources: ["tenants", "namespacemappings", "ebpfagentpolicies", "monitoringstacks", "otelcollectors", "instrumentations", "batchjobs"]
+          scope: "*"
+    - type: MutatingAdmissionWebhook
+      admissionReviewVersions: ["v1"]
+      containerPort: 8443
+      deploymentName: operator-core-webhook
+      failurePolicy: Ignore
+      generateName: operator-core-instrumentation-
+      sideEffects: None
+      targetPort: 8443
+      timeoutSeconds: 10
+      webhookPath: /api/v1/instrumentation/mutate
+      rules:
+        - apiGroups: [""]
+          apiVersions: ["v1"]
+          operations: ["CREATE"]
+          resources: ["pods"]
+          scope: "*"
+  customresourcedefinitions:
+    owned:
+      - name: operatorconfigs.monitoring.platform.io
+        version: v1alpha1
+        kind: OperatorConfig
+        displayName: OperatorConfig
+        description: Cluster-scoped operator mode and uninstall settings.
+      - name: managedclusters.monitoring.platform.io
+        version: v1alpha1
+        kind: ManagedCluster
+        displayName: ManagedCluster
+        description: Single cluster identity, versions and status.
+      - name: auditdecisionrecords.monitoring.platform.io
+        version: v1alpha1
+        kind: AuditDecisionRecord
+        displayName: AuditDecisionRecord
+        description: Immutable, hash-chained operator decision record.
+      - name: discoverysnapshots.monitoring.platform.io
+        version: v1alpha1
+        kind: DiscoverySnapshot
+        displayName: DiscoverySnapshot
+        description: Watch-driven cluster discovery snapshot.
+      - name: admissionwebhookregistrations.monitoring.platform.io
+        version: v1alpha1
+        kind: AdmissionWebhookRegistration
+        displayName: AdmissionWebhookRegistration
+        description: Admission webhook registration state.
+      - name: auditanchors.monitoring.platform.io
+        version: v1alpha1
+        kind: AuditAnchor
+        displayName: AuditAnchor
+        description: Ed25519 signed audit log anchor.
+      - name: crdversions.monitoring.platform.io
+        version: v1alpha1
+        kind: CRDVersion
+        displayName: CRDVersion
+        description: Declared CRD version and deprecation window.
+      - name: upgraderecords.monitoring.platform.io
+        version: v1alpha1
+        kind: UpgradeRecord
+        displayName: UpgradeRecord
+        description: Safe upgrade record with preservation and smoke checks.
+      - name: tenants.monitoring.platform.io
+        version: v1alpha1
+        kind: Tenant
+        displayName: Tenant
+        description: Tenant definition, namespaces, quotas and RBAC bindings.
+      - name: namespacemappings.monitoring.platform.io
+        version: v1alpha1
+        kind: NamespaceMapping
+        displayName: NamespaceMapping
+        description: Owned or mapped namespace association with conflict precedence.
+      - name: ebpfagentpolicies.monitoring.platform.io
+        version: v1alpha1
+        kind: EbpfAgentPolicy
+        displayName: EbpfAgentPolicy
+        description: eBPF agent enablement, privilege isolation and hardening policy.
+      - name: monitoringstacks.monitoring.platform.io
+        version: v1alpha1
+        kind: MonitoringStack
+        displayName: MonitoringStack
+        description: Monitoring stack mode and endpoints.
+      - name: otelcollectors.monitoring.platform.io
+        version: v1alpha1
+        kind: OTelCollector
+        displayName: OTelCollector
+        description: OpenTelemetry collector pipeline configuration.
+      - name: instrumentations.monitoring.platform.io
+        version: v1alpha1
+        kind: Instrumentation
+        displayName: Instrumentation
+        description: Auto-instrumentation declaration for supported workloads (C3-A1).
+      - name: batchjobs.monitoring.platform.io
+        version: v1alpha1
+        kind: BatchJob
+        displayName: BatchJob
+        description: Batch analytics job over pluggable OSS batch backends (C3-A4).
+      - name: vulnerabilitygatepolicies.monitoring.platform.io
+        version: v1alpha1
+        kind: VulnerabilityGatePolicy
+        displayName: VulnerabilityGatePolicy
+        description: Fail-closed vulnerability admission gate policy.

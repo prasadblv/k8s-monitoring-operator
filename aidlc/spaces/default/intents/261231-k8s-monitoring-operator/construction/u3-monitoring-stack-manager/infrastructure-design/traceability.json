@@ -1,0 +1,350 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u3-monitoring-stack-manager",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.5",
+    "NFR1.6",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.5",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.5",
+    "NFR3.6",
+    "NFR3.7",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR6.5",
+    "NFR6.6",
+    "NFR6.7",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR9.3",
+    "NFR9.4",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR11.1",
+    "NFR11.2",
+    "NFR11.3",
+    "NFR11.4",
+    "NFR11.5",
+    "NFR12.1",
+    "NFR12.2",
+    "NFR12.3",
+    "NFR5.4"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "Per-cluster installation baseline 500 nodes/15k pods/50k samples/s (10 clusters = 10 independent installations); managed component HA/replica sizing/storage capacity estimate/PVCs + cache transform"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "Contract 9 status API listener/provider cache snapshot P95 <=200ms/P99 <=500ms"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "U3 controllers in shared manager; envtest timing fixture excludes external I/O (PD-1/PD-2)"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "Operator manager HA\u22652 replicas/PDB; Contract 9 status API availability SLO 99.9%"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "Graceful degradation: component failure reported health; invalid apply preserves prior rules/config; no fallback; backoff cap 5m"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "Leader election shared manager; status API/attach fail-closed; no single point"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "Controller/component health metrics + readiness gating in monitoring design"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "Status API TLS listener/TokenReview/SAR 401/403/503 fail-closed; attach validation fail-closed no fallback; admission SecretReference enforcement"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "RBAC exact rules/matrix drift/no wildcards; status API auth; tenant proxy/dashboard/rule/AlertmanagerConfig isolation CI suite; AGPL boundary"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "TLS status API `operator-stack-tls` SANs/rotation; managed component TLS via StackCertManager; attach HTTPS/CA verify; secrets get/create/update guarded; no secret leaks"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "Events/conditions/audit hook references in monitoring design/logs; U14 audit store shared"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "Metrics/logs/traces/events inventory in monitoring design; semconv/OTLP optional"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "Alerts table with explicit thresholds/windows; SLIs/SLOs incl status API availability/latency/tenant isolation"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "Events/conditions/audit hook references queryable in K8s/U14 audit"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "Operator manager HA/leader election; workqueue sharding; shared external queue; stateless"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "Tenant proxy/tenant-scoped rules/routes; per-tenant isolated provisioning; noisy-neighbour fixture"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "Kubernetes 1.27+ standard APIs/CRDs/workloads/NetworkPolicy; envtest/kind matrix"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "Required multi-arch images list in CI/offline bundle manifest check"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "OK",
+      "target": "Helm/OLM/offline bundle packaging via U15; ArgoCD/Flux GitOps compatible rendered manifests; CI stage 6/9"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "OK",
+      "target": "Air-gapped offline bundle/no external network test in CI stage 6"
+    },
+    {
+      "id": "NFR6.7",
+      "status": "OK",
+      "target": "Grafana separate deployment + OTel pipeline endpoints/CA; CI stage 6 e2e"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "MonitoringStack/API docs + stack-capacity/stack-tls docs versioned; docs lint in CI stage 8"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "Actionable secret-free ErrorResponse/conditions/events; status API ErrorResponse schema; invalid attach/rules/catalog errors"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "80% coverage floor excluding generated code in CI stage 0/coverage-check"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "BDD + unit/envtest/kind e2e + tenant isolation + race in CI stages 0-6"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "Linters/security gates in CI stage 8"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "CI stage 2 port/adapter import-boundary architecture test (go test ./internal/architecture/...) no concrete adapter/cloud SDK in operator core"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "Regression per defect/flake tracking/JUnit coverage artifacts in CI stage 0/8"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "Previous-minor upgrade/conversion tests in CI stages 5/6"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "OK",
+      "target": "U1/U14 shared audit store retention >=90 days; U3 emits references only"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "OK",
+      "target": "Tenant scope via U2 Contract 22/26 for proxy/datasources/rules; per-tenant retention config honored; erasure U14/U4"
+    },
+    {
+      "id": "NFR9.4",
+      "status": "OK",
+      "target": "Status/metadata only; secrets redacted; no telemetry bodies in U3"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "AGPL Grafana separate deployment/never linked; offline bundle/license/import/binary gates"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "Per shared manager pod budget idle/steady/peak + component requests/limits/storage sizes + 30-min soak/differential pprof"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR11.2",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR11.4",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR11.5",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "Kubernetes API/etcd durable state; upgrade fixture preserves CRs/status/ConfigMaps/Secrets/components"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "OK",
+      "target": "CRD conversion/served-version tests in CI stage 5 via U1 CRD framework"
+    },
+    {
+      "id": "NFR12.3",
+      "status": "N/A",
+      "target": "Owned by another unit/runtime component per NFR Requirements (see nfr-requirements traceability)"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "Starter dashboard provisioning via own informer cache sync gating/time budget/Degraded CI tests"
+    }
+  ]
+}

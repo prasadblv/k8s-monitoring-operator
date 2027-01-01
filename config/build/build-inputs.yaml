@@ -1,0 +1,19 @@
+# Contract 28 phase-1 build inputs supplied by U1 (OperatorCore) to U15
+# (DistributionPackager). U15 validates these digests against the repository
+# tree and the built image, then writes the final release manifest as the
+# single writer. Digests cover the exact generated manifest refs.
+contract: "28"
+version: 0.1.0-alpha.1
+commit: 0123456789abcdef0123456789abcdef01234567
+repository: registry.local/platform/operator-core
+license: Apache-2.0
+manifests:
+  crd:
+    ref: config/crd/bases
+    digest: sha256:a8dc7341c05f32fb377b68ef1d57be52003eb401ac91893028148b6804773586
+  rbac:
+    ref: config/rbac/role.yaml
+    digest: sha256:656a0018e01c03b54bdbc11d60b11cd9814468dd459925069346bb2f4e718e02
+  webhook:
+    ref: config/webhook/webhook.yaml
+    digest: sha256:dbe0057c53624e428afce1079a56c5ffff3cc2b77d49e62365906ccdc2909cd3

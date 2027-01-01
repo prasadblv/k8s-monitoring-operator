@@ -1,0 +1,64 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+  build-tags:
+    - integration
+
+linters:
+  enable:
+    - gosec
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - revive
+    - gocritic
+    - misspell
+    - bodyclose
+    - errorlint
+    - nilerr
+    - prealloc
+    - unconvert
+  settings:
+    gosec:
+      excludes:
+        - G104 # unhandled errors on deferred Close in tests
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+        - name: package-comments
+          disabled: false
+        - name: var-naming
+          disabled: false
+    gocritic:
+      disabled-checks:
+        - hugeParam
+  exclusions:
+    paths:
+      - zz_generated\.deepcopy\.go
+      - config/
+      - test/e2e/
+    rules:
+      - path: _test\.go
+        linters:
+          - gosec
+          - errcheck
+          - gocritic
+          - prealloc
+      - path: api/v1alpha1/.*_types\.go
+        text: "exported"
+        linters:
+          - revive
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

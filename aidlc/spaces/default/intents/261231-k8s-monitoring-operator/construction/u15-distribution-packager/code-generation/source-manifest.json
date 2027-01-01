@@ -1,0 +1,15 @@
+{
+  "stage": "code-generation",
+  "unit": "u15-distribution-packager",
+  "version": 1,
+  "writes": [
+    { "path": ".gitea/" },
+    { "path": ".gitlab-ci.yml" },
+    { "path": "Makefile" },
+    { "path": "SECURITY.md" },
+    { "path": "config/" },
+    { "path": "docs/" },
+    { "path": "platform/distribution/" },
+    { "path": "release-policy/" }
+  ]
+}

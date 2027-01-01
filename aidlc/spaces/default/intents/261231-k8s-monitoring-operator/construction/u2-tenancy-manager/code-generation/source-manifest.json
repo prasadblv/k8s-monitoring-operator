@@ -1,0 +1,30 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-tenancy-manager",
+  "version": 1,
+  "writes": [
+    { "path": "platform/operator/api/v1alpha1/tenant_types.go" },
+    { "path": "platform/operator/api/v1alpha1/namespacemapping_types.go" },
+    { "path": "platform/operator/api/v1alpha1/ebpfagentpolicy_types.go" },
+    { "path": "platform/operator/api/v1alpha1/zz_generated.deepcopy.go" },
+    { "path": "platform/operator/api/v1alpha1/tenancy_types_test.go" },
+    { "path": "platform/operator/internal/tenancy/" },
+    { "path": "platform/operator/cmd/manager/main.go" },
+    { "path": "platform/operator/internal/rbac/rbac_test.go" },
+    { "path": "platform/operator/internal/manifest/manifest_test.go" },
+    { "path": "platform/operator/internal/architecture/architecture_test.go" },
+    { "path": "config/crd/bases/monitoring.platform.io_tenants.yaml" },
+    { "path": "config/crd/bases/monitoring.platform.io_namespacemappings.yaml" },
+    { "path": "config/crd/bases/monitoring.platform.io_ebpfagentpolicies.yaml" },
+    { "path": "config/rbac/role.yaml" },
+    { "path": "config/olm/csv.yaml" },
+    { "path": "config/helm/operator-core/values.yaml" },
+    { "path": "config/helm/operator-core/templates/deployment.yaml" },
+    { "path": "config/helm/operator-core/templates/service.yaml" },
+    { "path": "config/manager/manager.yaml" },
+    { "path": "config/default/kustomization.yaml" },
+    { "path": "config/tenancy/" },
+    { "path": "docs/rbac-matrix.md" },
+    { "path": "docs/tenancy.md" }
+  ]
+}

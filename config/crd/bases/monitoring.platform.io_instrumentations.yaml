@@ -1,0 +1,202 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: instrumentations.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: Instrumentation
+    listKind: InstrumentationList
+    plural: instrumentations
+    shortNames:
+    - instr
+    singular: instrumentation
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: InstrumentationSpec declares auto-instrumentation for matching
+              workloads.
+            properties:
+              collectorEndpoint:
+                description: |-
+                  CollectorEndpoint optionally overrides the OTLP endpoint; defaults to
+                  the namespace sidecar/gateway collector.
+                type: string
+              enabled:
+                default: true
+                description: Enabled toggles injection; default true.
+                type: boolean
+              image:
+                description: |-
+                  Image optionally pins the instrumentation image; only images in the
+                  U15 pinned allowlist are accepted.
+                type: string
+              language:
+                description: Language selects the instrumentation hook language.
+                enum:
+                - java
+                - python
+                - go
+                - rust
+                type: string
+              selector:
+                description: Selector matches workloads in the same namespace only.
+                properties:
+                  matchExpressions:
+                    description: matchExpressions is a list of label selector requirements.
+                      The requirements are ANDed.
+                    items:
+                      description: |-
+                        A label selector requirement is a selector that contains values, a key, and an operator that
+                        relates the key and values.
+                      properties:
+                        key:
+                          description: key is the label key that the selector applies
+                            to.
+                          type: string
+                        operator:
+                          description: |-
+                            operator represents a key's relationship to a set of values.
+                            Valid operators are In, NotIn, Exists and DoesNotExist.
+                          type: string
+                        values:
+                          description: |-
+                            values is an array of string values. If the operator is In or NotIn,
+                            the values array must be non-empty. If the operator is Exists or DoesNotExist,
+                            the values array must be empty. This array is replaced during a strategic
+                            merge patch.
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: atomic
+                      required:
+                      - key
+                      - operator
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    description: |-
+                      matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels
+                      map is equivalent to an element of matchExpressions, whose key field is "key", the
+                      operator is "In", and the values array contains only "value". The requirements are ANDed.
+                    type: object
+                type: object
+                x-kubernetes-map-type: atomic
+            required:
+            - language
+            - selector
+            type: object
+          status:
+            description: InstrumentationStatus reports observed instrumentation state.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              instrumentedWorkloads:
+                items:
+                  description: InstrumentedWorkload records one matched workload's
+                    injection state.
+                  properties:
+                    kind:
+                      enum:
+                      - Deployment
+                      - StatefulSet
+                      - DaemonSet
+                      type: string
+                    name:
+                      type: string
+                    namespace:
+                      type: string
+                    reason:
+                      type: string
+                    state:
+                      enum:
+                      - Injected
+                      - NotInjected
+                      - Unchanged
+                      - Removed
+                      - Skipped
+                      type: string
+                  type: object
+                type: array
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                enum:
+                - Pending
+                - Applied
+                - Unsupported
+                - Failed
+                - Unchanged
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

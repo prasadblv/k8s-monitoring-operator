@@ -1,0 +1,123 @@
+# Deny-by-default NetworkPolicies for OperatorCore pods.
+# Port 8443 (HTTPS admission webhook + read-only Contract 7 status) is reachable
+# from the Kubernetes API server via an explicit control-plane/node ipBlock
+# (the API server calls the webhook from the control-plane/host-network node IP
+# or managed control-plane ENI, not a pod selected by namespaceSelector), and
+# from approved platform status consumer namespaces; the kube-system pod
+# selector is retained only as an additive convenience for in-cluster callers.
+# Port 8444 (metrics/health) is reachable only from the observability namespace.
+# Egress is limited to DNS and the Kubernetes API server explicitly (service
+# ClusterIP CIDR on 443 and control-plane endpoint CIDR on 443/6443; no
+# kube-system pod selector for 443); there is no internet egress in air-gapped
+# mode. Installers whose service/control-plane CIDRs differ patch both the
+# ingress and egress ipBlock CIDRs per docs/network-policy.md.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: operator-core-default-deny
+  namespace: monitoring-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: operator-core
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: operator-core-allow-https-8443
+  namespace: monitoring-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: operator-core
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        # API server source: control-plane/host-network node IP (or cloud
+        # managed control-plane ENI CIDR). Default control-plane CIDR
+        # 172.31.0.0/16 (kubeadm/kind); patch for the installed cluster
+        # (docs/network-policy.md), matching the egress ipBlocks. A
+        # namespaceSelector for kube-system is NOT sufficient for the API
+        # server on Calico/Cilium-style policy engines.
+        - ipBlock:
+            cidr: 172.31.0.0/16
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+        - namespaceSelector:
+            matchLabels:
+              monitoring.platform.io/status-consumer: "true"
+      ports:
+        - protocol: TCP
+          port: 8443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: operator-core-allow-internal-8444
+  namespace: monitoring-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: operator-core
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring-system
+      ports:
+        - protocol: TCP
+          port: 8444
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: operator-core-allow-dns-and-api
+  namespace: monitoring-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: operator-core
+  policyTypes:
+    - Egress
+  egress:
+    # DNS only toward cluster DNS pods in kube-system.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Kubernetes API server Service (kubernetes.default) ClusterIP range:
+    # default Service CIDR 10.96.0.0/12, HTTPS 443. Patch for installs with a
+    # different Service CIDR (docs/network-policy.md).
+    - to:
+        - ipBlock:
+            cidr: 10.96.0.0/12
+      ports:
+        - protocol: TCP
+          port: 443
+    # Kubernetes API server control-plane endpoint(s): documented default
+    # control-plane CIDR 172.31.0.0/16 (kubeadm/kind); patch for the installed
+    # cluster CIDR. The API server is reached via the control-plane node IP,
+    # not a pod selected by namespaceSelector.
+    - to:
+        - ipBlock:
+            cidr: 172.31.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443

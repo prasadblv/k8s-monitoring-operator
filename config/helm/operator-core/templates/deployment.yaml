@@ -1,0 +1,103 @@
+{{- $root := . -}}
+{{- range $name := list "manager" "webhook" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: operator-core-{{ $name }}
+  namespace: {{ $root.Values.namespace }}
+  labels:
+    app.kubernetes.io/name: operator-core
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  replicas: {{ if eq $name "manager" }}{{ $root.Values.manager.replicas }}{{ else }}{{ $root.Values.webhook.replicas }}{{ end }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: operator-core
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: operator-core
+        app.kubernetes.io/component: {{ $name }}
+        monitoring.platform.io/status-consumer: "true"
+    spec:
+      serviceAccountName: operator-core-{{ $name }}
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: {{ $name }}
+          image: "{{ $root.Values.image.repository }}@{{ $root.Values.image.digest }}"
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          args:
+            - --enable-controllers={{ if eq $name "manager" }}true{{ else }}false{{ end }}
+            - --enable-webhook=true
+            - --metrics-bind-address=:8444
+            - --webhook-bind-address=:8443
+            {{- if eq $name "manager" }}
+            - --monitoring-api-bind-address=:8446
+            - --otel-api-bind-address=:8447
+            {{- end }}
+            - --leader-elect={{ if eq $name "manager" }}{{ $root.Values.manager.leaderElection }}{{ else }}false{{ end }}
+            - --operator-namespace={{ $root.Values.namespace }}
+            - --audit-retention-days={{ $root.Values.audit.retentionDays }}
+            - --webhook-timeout-seconds={{ $root.Values.webhookConfig.timeoutSeconds }}
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          ports:
+            - name: https
+              containerPort: 8443
+            - name: internal
+              containerPort: 8444
+            {{- if eq $name "manager" }}
+            - name: tenancy-api
+              containerPort: 8445
+            - name: monitoring-api
+              containerPort: 8446
+            - name: otel-api
+              containerPort: 8447
+            {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+            appArmorProfile:
+              type: RuntimeDefault
+          resources:
+{{ toYaml (ternary $root.Values.manager.resources $root.Values.webhook.resources (eq $name "manager")) | indent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet: {path: /healthz, port: internal}
+          readinessProbe:
+            httpGet: {path: /readyz, port: internal}
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 32Mi
+{{- end }}

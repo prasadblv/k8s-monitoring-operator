@@ -1,0 +1,230 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: discoverysnapshots.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: DiscoverySnapshot
+    listKind: DiscoverySnapshotList
+    plural: discoverysnapshots
+    shortNames:
+    - ds
+    singular: discoverysnapshot
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: DiscoverySnapshotSpec controls the periodic full resync cadence.
+            properties:
+              fullResyncIntervalSeconds:
+                default: 600
+                description: |-
+                  FullResyncIntervalSeconds is the periodic full resync interval (default
+                  600 seconds = 10 minutes).
+                format: int32
+                minimum: 1
+                type: integer
+            required:
+            - fullResyncIntervalSeconds
+            type: object
+          status:
+            description: DiscoverySnapshotStatus is a point-in-time discovery result.
+            properties:
+              components:
+                description: Components are known detected CNI/CSI components.
+                items:
+                  description: DiscoveredComponent is a CNI or CSI component detected
+                    by signature.
+                  properties:
+                    detected:
+                      description: Detected indicates the component was observed.
+                      type: boolean
+                    name:
+                      description: Name is the component name (for example cilium,
+                        calico, rook-ceph).
+                      minLength: 1
+                      type: string
+                    statusMessage:
+                      description: StatusMessage explains unsupported status without
+                        secrets.
+                      type: string
+                    supported:
+                      description: Supported indicates a known supported signature.
+                      type: boolean
+                    type:
+                      description: Type is CNI or CSI.
+                      enum:
+                      - CNI
+                      - CSI
+                      type: string
+                  required:
+                  - detected
+                  - name
+                  - supported
+                  - type
+                  type: object
+                type: array
+              conditions:
+                description: Conditions follow the shared OperatorCondition shape.
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              fullResyncIntervalSeconds:
+                description: FullResyncIntervalSeconds mirrors the effective resync
+                  interval.
+                format: int32
+                type: integer
+              observedAt:
+                description: ObservedAt is when the snapshot was produced.
+                format: date-time
+                type: string
+              observedGeneration:
+                description: ObservedGeneration is the metadata.generation last reconciled.
+                format: int64
+                type: integer
+              resources:
+                description: Resources are all discovered resources.
+                items:
+                  description: DiscoveredResource is a cluster resource found by auto-discovery.
+                  properties:
+                    kind:
+                      description: Kind is the discovered resource kind.
+                      enum:
+                      - Node
+                      - Namespace
+                      - Deployment
+                      - StatefulSet
+                      - DaemonSet
+                      - Pod
+                      - Service
+                      - StorageClass
+                      - CNIComponent
+                      - CSIComponent
+                      type: string
+                    labels:
+                      additionalProperties:
+                        type: string
+                      description: Labels are the resource labels.
+                      type: object
+                    name:
+                      description: Name is the resource name.
+                      minLength: 1
+                      type: string
+                    namespace:
+                      description: Namespace is absent for cluster-scoped kinds.
+                      type: string
+                    status:
+                      description: Status is a short status summary.
+                      type: string
+                    statusMessage:
+                      description: StatusMessage is an optional human-readable status
+                        message.
+                      type: string
+                  required:
+                  - kind
+                  - name
+                  - status
+                  type: object
+                type: array
+              snapshotId:
+                description: SnapshotId uniquely identifies this snapshot.
+                type: string
+              unknownComponents:
+                description: UnknownComponents are detected but unsupported CNI/CSI
+                  components.
+                items:
+                  description: DiscoveredComponent is a CNI or CSI component detected
+                    by signature.
+                  properties:
+                    detected:
+                      description: Detected indicates the component was observed.
+                      type: boolean
+                    name:
+                      description: Name is the component name (for example cilium,
+                        calico, rook-ceph).
+                      minLength: 1
+                      type: string
+                    statusMessage:
+                      description: StatusMessage explains unsupported status without
+                        secrets.
+                      type: string
+                    supported:
+                      description: Supported indicates a known supported signature.
+                      type: boolean
+                    type:
+                      description: Type is CNI or CSI.
+                      enum:
+                      - CNI
+                      - CSI
+                      type: string
+                  required:
+                  - detected
+                  - name
+                  - supported
+                  - type
+                  type: object
+                type: array
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

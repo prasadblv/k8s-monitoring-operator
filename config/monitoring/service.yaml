@@ -1,0 +1,22 @@
+# U3 MonitoringStackManager Contract 9 status API Service.
+# Contracted Service port is 8443; it targets pod port 8446 so the dedicated
+# TLS status listener stays separate from the admission (8443), internal
+# metrics/health (8444) and tenancy API (8445) pod listeners.
+apiVersion: v1
+kind: Service
+metadata:
+  name: monitoring-stack-manager
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    app.kubernetes.io/component: monitoring-stack-manager
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: operator-core
+    app.kubernetes.io/component: manager
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8446
+      protocol: TCP

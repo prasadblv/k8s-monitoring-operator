@@ -1,0 +1,186 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: batchjobs.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: BatchJob
+    listKind: BatchJobList
+    plural: batchjobs
+    shortNames:
+    - bj
+    singular: batchjob
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: BatchJobSpec declares one batch analytics job.
+            properties:
+              backend:
+                description: BatchBackendRef selects a pluggable batch analytics backend
+                  (C3-A3).
+                properties:
+                  backend:
+                    default: oss-default
+                    description: Backend names the backend profile; oss-default is
+                      the offline default.
+                    enum:
+                    - oss-default
+                    - mimir
+                    - prometheus
+                    - clickhouse
+                    - s3
+                    - minio
+                    type: string
+                  credentialSecretRef:
+                    description: CredentialSecretRef references a same-namespace credential
+                      Secret.
+                    properties:
+                      key:
+                        description: Key is the optional data key within the Secret.
+                        maxLength: 253
+                        type: string
+                      name:
+                        description: Name is the Secret metadata.name in the same
+                          namespace.
+                        maxLength: 253
+                        minLength: 1
+                        pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  endpoint:
+                    description: |-
+                      Endpoint is the in-cluster backend endpoint; empty uses operator
+                      configuration defaults for the profile.
+                    type: string
+                type: object
+              backpressurePolicy:
+                description: BackpressurePolicy bounds concurrent batch execution
+                  and rate.
+                properties:
+                  maxConcurrentQueries:
+                    default: 2
+                    description: MaxConcurrentQueries bounds concurrent queries for
+                      this backend job.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  rateLimitPerMinute:
+                    description: RateLimitPerMinute bounds query starts per minute.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                type: object
+              query:
+                description: Query is a bounded analytics query (PromQL/LogQL/TraceQL/SQL
+                  subset).
+                minLength: 1
+                type: string
+              schedule:
+                description: Schedule is an optional cron schedule for recurring runs.
+                type: string
+            required:
+            - backend
+            - query
+            type: object
+          status:
+            description: BatchJobStatus reports SM-4 lifecycle state.
+            properties:
+              attempts:
+                format: int32
+                type: integer
+              completedAt:
+                format: date-time
+                type: string
+              conditions:
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              jobId:
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+              outputRef:
+                type: string
+              runId:
+                type: string
+              startedAt:
+                format: date-time
+                type: string
+              state:
+                enum:
+                - Pending
+                - Running
+                - Succeeded
+                - Failed
+                - Retrying
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -1,0 +1,11 @@
+# License exceptions (FR16.1 / BR1.7). Canonical path consumed by
+# platform/distribution/scripts/license-gate.sh. Each entry requires:
+#   id, component (or license), justification, owner, expiry (YYYY-MM-DD future)
+# Expired or malformed exceptions fail CI. Empty by default.
+exceptions: []
+# - id: EXC-2026-001
+#   component: example.org/some-dependency
+#   license: MPL-2.0
+#   justification: weak-copyleft file-level license, no modification of files
+#   owner: security-lead@monitoring.platform.io
+#   expiry: 2027-06-30

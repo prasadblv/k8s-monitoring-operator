@@ -1,0 +1,61 @@
+# Release-scope images included in the air-gapped OCI bundle (PSD-3).
+# Every image is digest-pinned; no latest tags and no external public registry
+# references are permitted. The release pipeline overrides digests/archives
+# with the real build outputs; the placeholder digests below keep the packaging
+# fixture self-consistent. Grafana (AGPL) is shipped as its own separately
+# deployed stack image and is never part of the operator image.
+images:
+  - name: operator-core
+    role: operator
+    repository: registry.local/platform/operator-core
+    version: 0.1.0-alpha.1
+    digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    platforms: [linux/amd64, linux/arm64]
+  - name: operator-cli
+    role: cli
+    repository: registry.local/platform/operator-cli
+    version: 0.1.0-alpha.1
+    digest: sha256:1111111111111111111111111111111111111111111111111111111111111111
+    platforms: [linux/amd64, linux/arm64]
+  - name: grafana
+    role: stack
+    repository: registry.local/stack/grafana
+    version: 11.0.0
+    digest: sha256:2222222222222222222222222222222222222222222222222222222222222222
+    platforms: [linux/amd64, linux/arm64]
+  - name: prometheus
+    role: stack
+    repository: registry.local/stack/prometheus
+    version: 2.54.0
+    digest: sha256:3333333333333333333333333333333333333333333333333333333333333333
+    platforms: [linux/amd64, linux/arm64]
+  - name: loki
+    role: stack
+    repository: registry.local/stack/loki
+    version: 3.1.0
+    digest: sha256:4444444444444444444444444444444444444444444444444444444444444444
+    platforms: [linux/amd64, linux/arm64]
+  - name: tempo
+    role: stack
+    repository: registry.local/stack/tempo
+    version: 2.5.0
+    digest: sha256:5555555555555555555555555555555555555555555555555555555555555555
+    platforms: [linux/amd64, linux/arm64]
+  - name: otel-collector
+    role: otel-collector
+    repository: registry.local/stack/otel-collector
+    version: 0.104.0
+    digest: sha256:6666666666666666666666666666666666666666666666666666666666666666
+    platforms: [linux/amd64, linux/arm64]
+  - name: trivy-scanner
+    role: scanner
+    repository: registry.local/security/trivy
+    version: 0.54.0
+    digest: sha256:7777777777777777777777777777777777777777777777777777777777777777
+    platforms: [linux/amd64, linux/arm64]
+  - name: grype-scanner
+    role: scanner
+    repository: registry.local/security/grype
+    version: 0.80.0
+    digest: sha256:8888888888888888888888888888888888888888888888888888888888888888
+    platforms: [linux/amd64, linux/arm64]

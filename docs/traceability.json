@@ -1,0 +1,576 @@
+{
+  "criteria": [
+    {
+      "ac": "AC1.1.1 / BR1.1",
+      "description": "Air-gapped install from offline OCI bundle with no outbound network fetch",
+      "files": [
+        "config/build/manifest-refs.yaml",
+        "config/manager/manager.yaml",
+        "config/networkpolicy/networkpolicy.yaml",
+        "platform/operator/test/e2e/airgap_install.sh",
+        "platform/operator/test/e2e/fixtures/offline-bundle/images.txt"
+      ],
+      "tests": [
+        "internal/manifest: TestNetworkPolicyDefaultDenyAndAllowlist",
+        "internal/manifest: TestOLMAndBuildManifestHooks",
+        "test/e2e/run.sh: air-gapped install fixture"
+      ]
+    },
+    {
+      "ac": "AC1.1.2 / BR1.2",
+      "description": "Supported Kubernetes \u003e= 1.27 install; drift-free generated manifests; least-privilege RBAC",
+      "files": [
+        "platform/operator/api/v1alpha1/managedcluster_types.go",
+        "platform/operator/Makefile",
+        "config/crd/bases",
+        "config/rbac/role.yaml"
+      ],
+      "tests": [
+        "api/v1alpha1: TestManagedClusterSpecValidate",
+        "internal/rbac: TestRBACMatrixMatchesGeneratedRole",
+        "internal/contracts: TestAllNamedEntitiesPresentInGoTypes",
+        "make verify-manifests"
+      ]
+    },
+    {
+      "ac": "AC1.1.3 / BR1.3",
+      "description": "Hardened pods: minimal/non-root/read-only/dropped caps/seccomp+AppArmor/no hardcoded secrets",
+      "files": [
+        "config/manager/manager.yaml",
+        "config/helm/operator-core/templates/deployment.yaml",
+        "platform/operator/Dockerfile",
+        "platform/operator/internal/manifest"
+      ],
+      "tests": [
+        "internal/manifest: TestManagerDeploymentsHardenedAndHA",
+        "internal/manifest: TestDockerfileHardened",
+        "internal/manifest: TestHelmChartSecureValuesAndTemplates",
+        "internal/manifest: TestConfigHasNoClusterAdminOrWildcardRBAC"
+      ]
+    },
+    {
+      "ac": "AC1.1.4 / BR1.4",
+      "description": "GitOps-compatible manifests converge to healthy state",
+      "files": [
+        "config/default/kustomization.yaml",
+        "config/samples/operatorconfig.yaml",
+        "config/samples/managedcluster.yaml",
+        "config/helm/operator-core/Chart.yaml"
+      ],
+      "tests": [
+        "internal/manifest: TestConfigHasNoClusterAdminOrWildcardRBAC",
+        "test/e2e/run.sh: kubectl apply -k config/default"
+      ]
+    },
+    {
+      "ac": "AC1.2.1 / BR2.1",
+      "description": "Discovery exposes resources within 30s window with condition and Event",
+      "files": [
+        "platform/operator/internal/discovery/aggregator.go",
+        "platform/operator/internal/discovery/reconciler.go"
+      ],
+      "tests": [
+        "internal/discovery: TestAggregatorBuildSnapshotDefaultsAndConditions",
+        "internal/discovery: TestDiscoveryFreshnessWindow",
+        "internal/discovery: TestDiscoveryReconcileBuildsSnapshotAndEvents"
+      ]
+    },
+    {
+      "ac": "AC1.2.2 / BR2.2",
+      "description": "Watch-driven updates plus periodic full resync (default 600s, configurable)",
+      "files": [
+        "platform/operator/internal/discovery/reconciler.go",
+        "platform/operator/api/v1alpha1/discovery_types.go"
+      ],
+      "tests": [
+        "internal/discovery: TestAggregatorUpsertChangeDelete",
+        "internal/discovery: TestDiscoveryReconcileCustomResync",
+        "internal/discovery: TestDiscoveryReconcileNegativeResyncIsTerminal"
+      ]
+    },
+    {
+      "ac": "AC1.2.3 / BR2.3",
+      "description": "Known CNI/CSI detected; unknown reported unsupported without failing discovery",
+      "files": [
+        "platform/operator/internal/discovery/aggregator.go"
+      ],
+      "tests": [
+        "internal/discovery: TestDetectComponentsKnownAndUnknown",
+        "internal/discovery: TestDiscoveryReconcileUnknownComponentsDoNotFail"
+      ]
+    },
+    {
+      "ac": "AC1.3.1 / BR3.1",
+      "description": "Generation change reconciles; observedGeneration + PascalCase conditions + Events",
+      "files": [
+        "platform/operator/internal/controller/managedcluster.go",
+        "platform/operator/api/v1alpha1/managedcluster_types.go"
+      ],
+      "tests": [
+        "internal/controller: TestManagedClusterReconcileHappyPath",
+        "internal/controller: TestManagedClusterGenerationChangeReconcilesAgain",
+        "internal/controller/integration_test.go: TestIntegrationManagerRunsControllers"
+      ]
+    },
+    {
+      "ac": "AC1.3.2 / BR3.2",
+      "description": "Transient errors backoff (capped 5m); terminal validation condition+Event stop requeue",
+      "files": [
+        "platform/operator/internal/controller/classify.go",
+        "platform/operator/internal/controller/managedcluster.go"
+      ],
+      "tests": [
+        "internal/controller: TestBackoffExponentialJitterAndCap",
+        "internal/controller: TestJitteredRateLimiter",
+        "internal/controller: TestManagedClusterTerminalValidationFailure",
+        "internal/controller: TestManagedClusterStatusUpdateTransientAndTerminalErrors"
+      ]
+    },
+    {
+      "ac": "AC1.3.3 / BR3.3",
+      "description": "Wrapped/classified errors; never discard or panic",
+      "files": [
+        "platform/operator/internal/controller/classify.go",
+        "platform/operator/internal/lifecycle/upgrade.go"
+      ],
+      "tests": [
+        "internal/controller: TestClassifyError",
+        "internal/controller: TestManagedClusterPanicRecovery",
+        "internal/controller: TestManagedClusterGetErrors"
+      ]
+    },
+    {
+      "ac": "AC1.3.4 / BR3.4",
+      "description": "Actionable secret-free error messages everywhere",
+      "files": [
+        "platform/operator/internal/observability/redact.go",
+        "platform/operator/internal/observability/logging.go"
+      ],
+      "tests": [
+        "internal/observability: TestRedactSecrets",
+        "internal/observability: TestRedactMapAndValue",
+        "internal/observability: TestJSONLoggerStructuredAndRedacted",
+        "internal/admission: TestAdmissionSecretRedaction",
+        "internal/discovery: TestDiscoveryReconcileForbiddenIsTerminalAndRecordsCondition"
+      ]
+    },
+    {
+      "ac": "AC1.4.1 / BR4.1",
+      "description": "Upgrade validates CRDs, preserves objects, runs smoke check before Completed",
+      "files": [
+        "platform/operator/internal/lifecycle/upgrade.go",
+        "platform/operator/api/v1alpha1/upgraderecord_types.go"
+      ],
+      "tests": [
+        "internal/lifecycle: TestUpgradeRecordHappyPath",
+        "internal/lifecycle: TestUpgradeRecordValidationFailures",
+        "internal/lifecycle: TestUpgradeRecordPreservationFailure",
+        "internal/lifecycle: TestUpgradeRecordSmokeCheckFailure",
+        "internal/controller/integration_test.go: TestIntegrationUpgradeRecordLifecycle"
+      ]
+    },
+    {
+      "ac": "AC1.4.2 / BR4.2",
+      "description": "Deprecated CRD versions served until deprecationEndsAt; clear version errors",
+      "files": [
+        "platform/operator/api/v1alpha1/crdversion_types.go",
+        "platform/operator/internal/lifecycle/upgrade.go",
+        "docs/adr/0001-api-group-and-conversion.md"
+      ],
+      "tests": [
+        "api/v1alpha1: TestCRDVersionValidation",
+        "api/v1alpha1: TestCRDVersionRegistryExactlyOneStorage",
+        "internal/lifecycle: TestValidateDeprecationWindow",
+        "internal/lifecycle: TestUpgradeRecordDeprecatedWithinWindowStillAllowedAndCompleted"
+      ]
+    },
+    {
+      "ac": "AC1.4.3 / BR4.3",
+      "description": "Admission available across replicas, never fails open, every allow/deny audited with reason",
+      "files": [
+        "platform/operator/internal/admission/handler.go",
+        "platform/operator/internal/admission/wire.go",
+        "platform/operator/internal/audit/recorder.go",
+        "platform/operator/internal/audit/anchors.go",
+        "config/webhook/webhook.yaml",
+        "config/manager/manager.yaml"
+      ],
+      "tests": [
+        "internal/admission: TestAdmissionAllowRecordsMandatoryAudit",
+        "internal/admission: TestAdmissionDenyRecordsMandatoryAudit",
+        "internal/admission: TestAdmissionEvaluatorErrorFailsClosed",
+        "internal/admission: TestAdmissionEvaluatorTimeoutFailsClosed",
+        "internal/admission: TestAdmissionAuditFailureDeniesAllow",
+        "internal/admission: TestTwoReplicaAdmissionAvailability",
+        "internal/audit: TestRecorderAppendBuildsHashChain",
+        "internal/audit: TestVerifyChainDetectsTampering",
+        "internal/audit: TestAnchorerSealAndVerify",
+        "internal/controller/integration_test.go: TestIntegrationWebhookAdmissionMandatoryAuditAndFailClosed"
+      ]
+    },
+    {
+      "ac": "AC1.4.4 / BR4.4",
+      "description": "CI upgrade test from previous minor version verifies preserved resources and health",
+      "files": [
+        "platform/operator/test/e2e/fixtures/upgrade/previous-minor.yaml",
+        "platform/operator/test/e2e/run.sh"
+      ],
+      "tests": [
+        "test/e2e/run.sh: upgrade fixture placeholder",
+        "internal/lifecycle: TestUpgradeRecordHappyPath"
+      ]
+    },
+    {
+      "ac": "AC1.5.1 / BR5.1",
+      "description": "Degraded mode pauses reconciliation, preserves data, reports condition",
+      "files": [
+        "platform/operator/internal/lifecycle/operatorconfig.go",
+        "platform/operator/internal/controller/managedcluster.go",
+        "docs/degraded-uninstall.md"
+      ],
+      "tests": [
+        "internal/lifecycle: TestOperatorConfigDegradedModeAndResume",
+        "internal/controller: TestManagedClusterPausedByDegradedConfig",
+        "internal/lifecycle: TestPausedChecker"
+      ]
+    },
+    {
+      "ac": "AC1.5.2 / BR5.2",
+      "description": "Managed uninstall retains tenant data and audit records with reclamation docs",
+      "files": [
+        "platform/operator/internal/lifecycle/operatorconfig.go",
+        "docs/degraded-uninstall.md"
+      ],
+      "tests": [
+        "internal/lifecycle: TestOperatorConfigUninstallRetain",
+        "internal/controller/integration_test.go: TestIntegrationOperatorConfigDegradedAndUninstallRetention"
+      ]
+    },
+    {
+      "ac": "AC1.5.3 / BR5.3",
+      "description": "Explicit deletion requires reason+acknowledgement and persists UNINSTALL_DELETE audit record before deletion",
+      "files": [
+        "platform/operator/internal/lifecycle/operatorconfig.go",
+        "platform/operator/internal/lifecycle/deletion.go",
+        "platform/operator/api/v1alpha1/operatorconfig_types.go",
+        "platform/operator/api/v1alpha1/audit_types.go"
+      ],
+      "tests": [
+        "internal/lifecycle: TestOperatorConfigExplicitDeletionInvalidIsRefused",
+        "internal/lifecycle: TestOperatorConfigExplicitDeletionWritesAuditBeforeDelete",
+        "internal/lifecycle: TestOperatorConfigExplicitDeletionAuditFailureBlocksDeletion",
+        "internal/lifecycle: TestOperatorConfigExplicitDeletionExecutorFailureStops",
+        "internal/lifecycle: TestOperatorConfigExplicitDeletionWithRealRecorderIsIdempotent",
+        "internal/controller/integration_test.go: TestIntegrationExplicitDeletionWritesAuditRecordToKubernetes"
+      ]
+    },
+    {
+      "ac": "AC1.6.1 / BR6.1",
+      "description": "One operator per cluster; clusterId/aggregationApiVersion/read-only Contract 7 status; no cross-cluster writes",
+      "files": [
+        "platform/operator/internal/controller/projection.go",
+        "platform/operator/internal/admission/status.go",
+        "docs/api/operator-status.md"
+      ],
+      "tests": [
+        "internal/controller: TestStatusProjectorReadOnlyProjection",
+        "internal/admission: TestStatusEndpointReadOnlyGET",
+        "internal/contracts: TestOperatorStatusContract7Shape"
+      ]
+    },
+    {
+      "ac": "AC1.6.2-AC1.6.4",
+      "description": "Central fleet staleness/version skew/recovery handed off to u7-aggregation-api",
+      "files": [
+        "docs/api/operator-status.md"
+      ],
+      "handoff": "u7-aggregation-api",
+      "tests": []
+    },
+    {
+      "ac": "AC4.6.1 / BR7.1",
+      "description": "Least-privilege ServiceAccounts; no cluster-admin",
+      "files": [
+        "config/rbac/role.yaml",
+        "docs/rbac-matrix.md"
+      ],
+      "tests": [
+        "internal/rbac: TestRBACLeastPrivilegeInvariants"
+      ]
+    },
+    {
+      "ac": "AC4.6.2 / BR7.2",
+      "description": "Documented component x resource x verb matrix; CI drift check",
+      "files": [
+        "docs/rbac-matrix.md",
+        "config/rbac/role.yaml",
+        "platform/operator/Makefile"
+      ],
+      "tests": [
+        "internal/rbac: TestRBACMatrixMatchesGeneratedRole",
+        "internal/rbac: TestRBACMatrixDocumentsAllComponents",
+        "make test-contracts"
+      ]
+    },
+    {
+      "ac": "AC4.6.3 / BR7.3",
+      "description": "Forbidden/Unauthorized API errors fail explicitly, logged with context, no indefinite retry",
+      "files": [
+        "platform/operator/internal/controller/classify.go",
+        "platform/operator/internal/controller/managedcluster.go",
+        "platform/operator/internal/discovery/reconciler.go"
+      ],
+      "tests": [
+        "internal/controller: TestClassifyError",
+        "internal/controller: TestManagedClusterPausedCheckerErrors",
+        "internal/controller: TestManagedClusterGetErrors",
+        "internal/discovery: TestDiscoveryReconcileForbiddenIsTerminalAndRecordsCondition"
+      ]
+    },
+    {
+      "ac": "AC11.1.1 - AC11.1.3 / BR1.5-BR1.7",
+      "description": "Apache-2.0 declaration, permissive license allowlist gate, AGPL never in operator binary, expiring exceptions",
+      "files": [
+        "platform/operator/scripts/license-gate.sh",
+        "config/build/license-exceptions.yaml",
+        "platform/operator/internal/architecture/architecture_test.go",
+        "platform/operator/api/v1alpha1/buildmanifest_types.go"
+      ],
+      "tests": [
+        "internal/contracts: TestBuildManifestContract28",
+        "api/v1alpha1: TestBuildManifestRefValidate",
+        "internal/architecture: TestGoModHasNoForbiddenDependencies",
+        "make license-check"
+      ]
+    },
+    {
+      "ac": "AC11.2.1 - AC11.2.3 / BR1.8-BR1.10",
+      "description": "Reproducible artifacts, OCI bundle contents and offline refresh with no external fetch",
+      "files": [
+        "platform/operator/Dockerfile",
+        "config/build/manifest-refs.yaml",
+        "config/olm/csv.yaml",
+        "platform/operator/scripts/olm-validate.sh",
+        "platform/operator/scripts/build-manifest-check.sh",
+        "platform/operator/test/e2e/airgap_install.sh"
+      ],
+      "tests": [
+        "internal/manifest: TestDockerfileHardened",
+        "internal/manifest: TestOLMAndBuildManifestHooks",
+        "internal/contracts: TestBuildManifestContract28",
+        "make license-check"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-31",
+  "sourceOfTruth": {
+    "entities": "aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u1-operator-core/functional-design/entities.md",
+    "functionalSpec": "aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u1-operator-core/functional-design/functional-spec.md",
+    "plan": "aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u1-operator-core/code-generation/code-generation-plan.md",
+    "rules": "aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u1-operator-core/functional-design/rules.md"
+  },
+  "u15": {
+    "criteria": [
+      {
+        "ac": "AC11.1.1 / BR1.5 / NFR10.1",
+        "description": "License allowlist gate blocks disallowed/unknown licenses; AGPL/GPL/SSPL and grafana components blocked from operator image/binary",
+        "files": [
+          "platform/distribution/internal/license/license.go",
+          "platform/distribution/scripts/license-gate.sh",
+          "release-policy/license-allowlist.yaml",
+          "release-policy/dependency-licenses.yaml"
+        ],
+        "tests": [
+          "internal/license: TestRepoDependencyGatePasses",
+          "internal/license: TestSGPLAndDeniedLicensesBlocked",
+          "internal/license: TestGoModAndImageContentsAndDeclarations",
+          "internal/license: TestImageContentsBadJSON",
+          "make package-license"
+        ]
+      },
+      {
+        "ac": "AC11.1.2 / BR1.6",
+        "description": "Operator and CLI declare Apache-2.0; AGPL components deployed separately; SBOM and declarations consistent",
+        "files": [
+          "docs/README.md",
+          "config/helm/operator-core/Chart.yaml",
+          "config/olm/csv.yaml",
+          "config/build/manifest-refs.yaml",
+          "docs/distribution-packaging.md"
+        ],
+        "tests": [
+          "internal/license: TestGoModAndImageContentsAndDeclarations",
+          "internal/license: TestExceptionsSchemaExpiryAndMatching",
+          "make package-verify"
+        ]
+      },
+      {
+        "ac": "AC11.1.3 / BR1.7",
+        "description": "Checked-in exceptions require justification + owner + future expiry; expired/malformed exceptions fail CI",
+        "files": [
+          "config/license-exceptions.yaml",
+          "config/build/license-exceptions.yaml",
+          "platform/distribution/internal/license/license.go"
+        ],
+        "tests": [
+          "internal/license: TestExceptionsSchemaExpiryAndMatching",
+          "make package-test"
+        ]
+      },
+      {
+        "ac": "AC11.2.1 / NFR3.4 / NFR3.2 / NFR6.3",
+        "description": "Reproducible multi-arch amd64/arm64 artifacts: OCI image index, Helm chart, manifests/OLM, CycloneDX SBOM, cosign-compatible signature/SLSA provenance, checksums, hardened manifests",
+        "files": [
+          "platform/distribution/scripts/build-multiarch.sh",
+          "platform/distribution/scripts/sbom.sh",
+          "platform/distribution/scripts/sign.sh",
+          "platform/distribution/internal/sbom/sbom.go",
+          "platform/distribution/internal/signing/signing.go",
+          "platform/distribution/internal/signing/provenance.go",
+          "platform/distribution/internal/tag/tag.go",
+          "platform/distribution/internal/hardening/hardening.go",
+          "platform/distribution/scripts/check-hardening.sh",
+          "platform/distribution/scripts/check-no-latest.sh"
+        ],
+        "tests": [
+          "internal/sbom: TestGenerateAndValidateHappyPath",
+          "internal/sbom: TestValidateRejectsMalformedBOMs",
+          "internal/signing: TestImageSignVerify",
+          "internal/signing: TestArtifactSignAndVerify",
+          "internal/tag: TestVerifySignedTagObject",
+          "internal/tag: TestVerifyRejectsUnsignedMalformedAndWrongKeys",
+          "internal/hardening: TestRepoManifestsHardened",
+          "internal/hardening: TestHelmChartViolations",
+          "internal/hardening: TestNoLatestAndDockerfile",
+          "cmd/distctl: TestParseOCIIndexArchiveFlatAndNested",
+          "cmd/distctl: TestParseOCIIndexArchiveRejectsMissingPlatformOrIndex"
+        ]
+      },
+      {
+        "ac": "AC11.2.2 / AC1.1.1 / AC1.1.4 / NFR6.6",
+        "description": "Air-gapped OCI bundle layout images/charts/manifests/olm/vuln-db/docs with complete checksums and offline import with zero outbound fetch",
+        "files": [
+          "platform/distribution/scripts/bundle.sh",
+          "platform/distribution/scripts/bundle-import.sh",
+          "platform/distribution/internal/bundle/bundle.go",
+          "platform/distribution/scripts/test-offline.sh",
+          "docs/air-gapped-refresh.md"
+        ],
+        "tests": [
+          "internal/bundle: TestBuildValidateAndOfflineImportHappy",
+          "internal/bundle: TestValidateRejectsTamperingAndBadIndex",
+          "internal/bundle: TestImportFailureModes",
+          "make package-test-offline"
+        ]
+      },
+      {
+        "ac": "AC11.2.3 / NFR3.5 / NFR6.6",
+        "description": "Scheduled weekly security / monthly general refresh of vuln-db snapshot and signed bundle; SECURITY.md disclosure channel and 7/30 day CVE patch targets",
+        "files": [
+          "platform/distribution/scripts/fetch-vuln-db.sh",
+          "platform/distribution/scripts/refresh-bundle.sh",
+          "platform/distribution/internal/vulndb/vulndb.go",
+          "platform/distribution/internal/bundle/bundle.go",
+          "platform/distribution/internal/cve/cve.go",
+          "SECURITY.md",
+          ".gitea/workflows/scheduled-refresh.yml"
+        ],
+        "tests": [
+          "internal/vulndb: TestValidateDirHappyAndEquality",
+          "internal/vulndb: TestValidateRejectsStaleAndFileTampering",
+          "internal/vulndb: TestFetchAtomicAndFailClosed",
+          "internal/bundle: TestRefreshIdempotentUpdatedAndFailClosed",
+          "internal/cve: TestPatchResponseTargets",
+          "internal/cve: TestLoadFileAndCheckDefaults",
+          "internal/docscheck: TestCheckPassesValidTree",
+          "internal/docscheck: TestCheckFindsMissingAndInvalidDocs"
+        ]
+      },
+      {
+        "ac": "AC1.4.1 / AC1.4.4",
+        "description": "Upgrade fixtures and previous-minor bundle support",
+        "files": [
+          "platform/operator/test/e2e/fixtures/upgrade/previous-minor.yaml",
+          "platform/distribution/scripts/bundle.sh",
+          "platform/distribution/internal/bundle/bundle.go",
+          "docs/release-runbook.md"
+        ],
+        "tests": [
+          "internal/bundle: TestBuildValidateAndOfflineImportHappy",
+          "make package-verify"
+        ]
+      },
+      {
+        "ac": "Contract 28",
+        "description": "U1 phase-1 build inputs validated; U15 single final writer composes release manifest (repository, index digest, version, sbomRef, signatureRef, CRD/RBAC/webhook refs, olmBundleRef, license, compatibility)",
+        "files": [
+          "config/build/build-inputs.yaml",
+          "config/build/manifest-refs.yaml",
+          "platform/distribution/internal/manifest/manifest.go",
+          "platform/distribution/scripts/compose-release-manifest.sh"
+        ],
+        "tests": [
+          "internal/manifest: TestComposeHappyPath",
+          "internal/manifest: TestComposeRejectsMissingAndMismatchedU1Inputs",
+          "internal/manifest: TestComposeRejectsImageBuildMismatches",
+          "internal/manifest: TestComposeRejectsSBOMAndSignatureProblems",
+          "internal/manifest: TestComposeRejectsOLMVersionMismatch",
+          "make package-verify"
+        ]
+      },
+      {
+        "ac": "NFR3.1 / U15→U6 vulnerability DB contract gap",
+        "description": "Bundle carries trivy/grype vuln-db/index.json; missing/invalid/stale DB fails closed; SCANNER_DB_DIR default /var/lib/monitoring-operator/vuln-db pending Contract Design addendum",
+        "files": [
+          "platform/distribution/internal/vulndb/vulndb.go",
+          "platform/distribution/scripts/fetch-vuln-db.sh",
+          "docs/air-gapped-refresh.md",
+          "docs/distribution-packaging.md"
+        ],
+        "openGap": "SCANNER_DB_DIR contract U15-\u003eU6 must be pinned in Contract Design before integration",
+        "tests": [
+          "internal/vulndb: TestValidateRejectsBadIndexSchema",
+          "internal/vulndb: TestValidateRejectsStaleAndFileTampering",
+          "internal/bundle: TestBuildRejectsInvalidInputs",
+          "make package-test-offline"
+        ]
+      },
+      {
+        "ac": "NFR3.5 / NFR3.4 / release pipeline guarantees",
+        "description": "Release-mode gates fail closed when mandatory artifacts are missing; CI workflow templates use valid flags/paths/artifacts produced by jobs; real digest-addressed publishing; PR image-scan and CVE patch-response gates operate on real scan findings; secret scan covers all text files by content",
+        "files": [
+          "platform/distribution/internal/gates/gates.go",
+          "platform/distribution/scripts/release-gates.sh",
+          "platform/distribution/scripts/ci-release.sh",
+          "platform/distribution/scripts/publish.sh",
+          "platform/distribution/scripts/image-scan.sh",
+          "platform/distribution/scripts/collect-defects.sh",
+          "platform/distribution/test/workflow-dryrun.sh",
+          ".gitea/workflows/release.yml",
+          ".gitea/workflows/pr-validation.yml",
+          ".gitlab-ci.yml"
+        ],
+        "tests": [
+          "internal/gates: TestReleaseGatesFailClosedWhenMandatoryInputsMissing",
+          "internal/gates: TestResultBlockedNeverPassesReleaseWithSkippedGate",
+          "internal/gates: TestSecretScanScansByContentNotExtension",
+          "internal/ci: TestWorkflowAndConfigYAMLParse",
+          "cmd/distctl: TestImageScanNormaliseTrivyCleanAndBlocking",
+          "cmd/distctl: TestImageScanNormaliseGrypeAndMerge",
+          "cmd/distctl: TestImageScanRejectsMalformedScannerOutputsAndMissingInputs",
+          "cmd/distctl: TestDefectsCollectNormalisesIssueExports",
+          "cmd/distctl: TestDefectsCollectRejectsMalformedInput",
+          "make package-workflow-dryrun"
+        ]
+      }
+    ],
+    "generatedAt": "2027-01-01",
+    "sourceOfTruth": {
+      "infrastructureDesign": "aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u15-distribution-packager/infrastructure-design/cicd-pipeline.md",
+      "plan": "aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u15-distribution-packager/code-generation/code-generation-plan.md",
+      "securityDesign": "aidlc/spaces/default/intents/261231-k8s-monitoring-operator/construction/u15-distribution-packager/nfr-design/security-design.md"
+    },
+    "unit": "u15-distribution-packager"
+  },
+  "unit": "u1-operator-core"
+}

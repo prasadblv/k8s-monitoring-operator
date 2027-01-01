@@ -1,0 +1,146 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: upgraderecords.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: UpgradeRecord
+    listKind: UpgradeRecordList
+    plural: upgraderecords
+    shortNames:
+    - ur
+    singular: upgraderecord
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: UpgradeRecordSpec requests an upgrade from one version to
+              another.
+            properties:
+              fromVersion:
+                description: FromVersion is the semantic version being upgraded from.
+                minLength: 1
+                type: string
+              toVersion:
+                description: ToVersion is the semantic version being upgraded to.
+                minLength: 1
+                type: string
+              upgradeId:
+                description: UpgradeId uniquely identifies the upgrade.
+                minLength: 1
+                type: string
+            required:
+            - fromVersion
+            - toVersion
+            - upgradeId
+            type: object
+          status:
+            description: UpgradeRecordStatus tracks the upgrade state machine.
+            properties:
+              completedAt:
+                description: CompletedAt is when the upgrade reached Completed or
+                  Failed.
+                format: date-time
+                type: string
+              conditions:
+                description: Conditions follow the shared OperatorCondition shape.
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              observedGeneration:
+                description: ObservedGeneration is the metadata.generation last reconciled.
+                format: int64
+                type: integer
+              phase:
+                default: Pending
+                description: Phase is the current state machine phase.
+                enum:
+                - Pending
+                - Validating
+                - Applying
+                - SmokeCheck
+                - Completed
+                - Failed
+                type: string
+              preservedObjectsVerified:
+                description: PreservedObjectsVerified indicates preserved-object verification
+                  passed.
+                type: boolean
+              smokeCheckResult:
+                default: NotRun
+                description: SmokeCheckResult is Passed, Failed or NotRun.
+                enum:
+                - Passed
+                - Failed
+                - NotRun
+                type: string
+              startedAt:
+                description: StartedAt is when the upgrade started.
+                format: date-time
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -1,0 +1,7 @@
+apiVersion: monitoring.platform.io/v1alpha1
+kind: OperatorConfig
+metadata:
+  name: operator-config
+spec:
+  mode: normal
+  deletionRequested: false

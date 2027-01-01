@@ -1,0 +1,28 @@
+# Pre-pinned trust root for release verification (PSD-2).
+# Key IDs and public key fingerprints are committed by separately reviewed PR;
+# verification tools read ONLY this file, never keys shipped inside a bundle or
+# artifact. Private keys stay in the CI secret store / KMS / offline key store.
+# Key rotation requires dual approval (see docs/trust-anchor-key-rotation.md):
+# add the new key here plus a rotation record signed by the previously trusted
+# key, or list both keys during the overlap window.
+schemaVersion: 1
+rotationPolicy:
+  dualApproval: true
+  overlapDays: 30
+signers:
+  artifact-signing:
+    - keyId: release-artifact-2026
+      algorithm: ed25519
+      publicKey: S32Z8ffljSl31ZIdcuTN4VnbFTY0J9U5o8JeZUK89hs=
+      fingerprint: sha256:67a49ef0fd6bcbb9ac423e7f643615093fe47e31c58691ae7e1f8e14d239dce5
+      status: active
+      validFrom: "2026-01-01T00:00:00Z"
+      roles: ["artifact", "image"]
+  tag-signing:
+    - keyId: release-tag-2026
+      algorithm: ed25519
+      publicKey: CmlEpLulLk3PB87s0T0Pedx9sb1j7gspdc06eVy24Cs=
+      fingerprint: sha256:a9c71f14e09b99a4ea26c1df0bea95b591a665728d0ff63bddc17a390a2badd4
+      status: active
+      validFrom: "2026-01-01T00:00:00Z"
+      roles: ["tag"]

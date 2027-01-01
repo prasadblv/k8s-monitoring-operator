@@ -1,0 +1,55 @@
+name: scheduled-refresh
+# Owner: U15 Release. Weekly security refresh + monthly general refresh of the
+# offline OCI bundle vulnerability database snapshot and bundle signature.
+# Fail-closed: missing/invalid/stale DB leaves the published bundle unchanged.
+#
+# Inputs are bound from repository variables (vars.BUNDLE_DIR /
+# vars.VULN_DB_MIRROR), like vars.VULN_DB_MIRROR in release.yml. When a
+# variable is unset the documented defaults below apply:
+#   BUNDLE_DIR      default /srv/offline-mirrors/bundle
+#   VULN_DB_MIRROR  default /srv/offline-mirrors/vuln-db
+# The artifact signing key comes from the CI secret
+# RELEASE_ARTIFACT_SIGNING_KEY_FILE (required; the run fails closed if unset).
+on:
+  schedule:
+    - cron: '0 2 * * 1'
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+    inputs:
+      schedule:
+        description: 'security (weekly) or general (monthly)'
+        required: false
+        default: security
+
+env:
+  DEFAULT_BUNDLE_DIR: /srv/offline-mirrors/bundle
+  DEFAULT_VULN_DB_MIRROR: /srv/offline-mirrors/vuln-db
+
+jobs:
+  security-refresh:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.schedule != 'general' || github.event.schedule == '0 2 * * 1'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Weekly security refresh (vuln DBs, validate, rebuild, re-sign, update index)
+        env:
+          BUNDLE_DIR: ${{ vars.BUNDLE_DIR }}
+          VULN_DB_MIRROR: ${{ vars.VULN_DB_MIRROR }}
+          RELEASE_SIGNING_KEY_FILE: ${{ secrets.RELEASE_ARTIFACT_SIGNING_KEY_FILE }}
+          RELEASE_SIGNING_KEY_ID: release-artifact-2026
+          REFRESH_SCHEDULE: security
+        run: bash platform/distribution/scripts/scheduled-refresh.sh --schedule security
+
+  general-refresh:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.schedule == 'general' || github.event.schedule == '0 3 1 * *'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Monthly general refresh (vuln DBs, validate, rebuild, re-sign, update index)
+        env:
+          BUNDLE_DIR: ${{ vars.BUNDLE_DIR }}
+          VULN_DB_MIRROR: ${{ vars.VULN_DB_MIRROR }}
+          RELEASE_SIGNING_KEY_FILE: ${{ secrets.RELEASE_ARTIFACT_SIGNING_KEY_FILE }}
+          RELEASE_SIGNING_KEY_ID: release-artifact-2026
+          REFRESH_SCHEDULE: general
+        run: bash platform/distribution/scripts/scheduled-refresh.sh --schedule general

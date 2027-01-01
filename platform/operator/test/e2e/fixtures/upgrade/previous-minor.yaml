@@ -1,0 +1,31 @@
+# Upgrade fixture placeholder for the previous minor version.
+# Until a published previous minor release exists this fixture pins the
+# expected pre-upgrade object set (a Tenant, a policy and an audit record) that
+# must be preserved by the upgrade smoke check (BR4.4, AC1.4.4).
+apiVersion: monitoring.platform.io/v1alpha1
+kind: Tenant
+metadata:
+  name: upgrade-fixture-tenant
+  annotations:
+    monitoring.platform.io/fixture-version: "0.0.9-alpha.1"
+spec:
+  namespaces:
+    - upgrade-fixture-ns
+---
+apiVersion: monitoring.platform.io/v1alpha1
+kind: VulnerabilityGatePolicy
+metadata:
+  name: upgrade-fixture-policy
+  annotations:
+    monitoring.platform.io/fixture-version: "0.0.9-alpha.1"
+spec:
+  maxSeverity: HIGH
+  failClosed: true
+---
+apiVersion: monitoring.platform.io/v1alpha1
+kind: OperatorConfig
+metadata:
+  name: operator-config
+spec:
+  mode: normal
+  deletionRequested: false

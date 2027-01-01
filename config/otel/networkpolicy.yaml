@@ -1,0 +1,109 @@
+# U4 OTelPipeline NetworkPolicies.
+# - Contract 10 status listener pod port 8447 accepts ingress only from
+#   monitoring-system, observability, and namespaces with the admin-applied
+#   label monitoring.platform.io/otel-pipeline-consumer: "true" (namespace
+#   selector only; tenant workloads cannot set namespace labels).
+# - Default collector OTLP ingress allows TCP 4317/4318 from any cluster pod
+#   (OTLP is cluster-internal; optional restricted mode is reconciled per
+#   collector from operator settings otel.ingress.mode).
+# - Default offline broker monitoring-kafka allows 9092 only from manager,
+#   collector, producer and consumer pod labels, and DNS egress only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: otel-pipeline-allow-https-8447
+  namespace: monitoring-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: operator-core
+      app.kubernetes.io/component: manager
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+        - namespaceSelector:
+            matchLabels:
+              monitoring.platform.io/otel-pipeline-consumer: "true"
+      ports:
+        - protocol: TCP
+          port: 8447
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: otel-collector-allow-otlp
+  namespace: monitoring-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: otel-collector
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: monitoring-kafka-allow-9092
+  namespace: monitoring-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: monitoring-kafka
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: operator-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-collector
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ebpf-profiler
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cni-csi-adapter
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ai-rag-pipeline
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: finops-allocator
+      ports:
+        - protocol: TCP
+          port: 9092
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

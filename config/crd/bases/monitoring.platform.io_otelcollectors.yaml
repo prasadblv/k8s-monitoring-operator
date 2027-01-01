@@ -1,0 +1,447 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: otelcollectors.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: OTelCollector
+    listKind: OTelCollectorList
+    plural: otelcollectors
+    shortNames:
+    - otel
+    singular: otelcollector
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: OTelCollectorSpec is the OTelCollector CRD spec (Contract
+              3 + C3-A2/A3).
+            properties:
+              batch:
+                description: Batch configures batch export and the pluggable batch
+                  backend profile.
+                properties:
+                  backendProfile:
+                    description: |-
+                      BackendProfile selects the pluggable batch analytics backend
+                      (Contract 3 amendment C3-A3). Defaults to the offline OSS profile.
+                    properties:
+                      backend:
+                        default: oss-default
+                        description: Backend names the backend profile; oss-default
+                          is the offline default.
+                        enum:
+                        - oss-default
+                        - mimir
+                        - prometheus
+                        - clickhouse
+                        - s3
+                        - minio
+                        type: string
+                      credentialSecretRef:
+                        description: CredentialSecretRef references a same-namespace
+                          credential Secret.
+                        properties:
+                          key:
+                            description: Key is the optional data key within the Secret.
+                            maxLength: 253
+                            type: string
+                          name:
+                            description: Name is the Secret metadata.name in the same
+                              namespace.
+                            maxLength: 253
+                            minLength: 1
+                            pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      endpoint:
+                        description: |-
+                          Endpoint is the in-cluster backend endpoint; empty uses operator
+                          configuration defaults for the profile.
+                        type: string
+                    type: object
+                  batchSize:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  enabled:
+                    default: true
+                    type: boolean
+                  timeoutMs:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                type: object
+              cardinalityLimits:
+                description: CardinalityLimits bounds series and label cardinality
+                  per tenant.
+                properties:
+                  maxLabelCardinality:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  maxSeriesPerTenant:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  overflowAction:
+                    default: drop
+                    description: |-
+                      OverflowAction selects sample, drop or aggregate when a per-tenant
+                      limit is exceeded (C3-A2).
+                    enum:
+                    - sample
+                    - drop
+                    - aggregate
+                    type: string
+                  tenantIsolation:
+                    default: true
+                    description: |-
+                      TenantIsolation enforces per-tenant quota buckets so one tenant cannot
+                      starve another (C3-A2).
+                    type: boolean
+                type: object
+              downsampling:
+                description: Downsampling rules apply per age/resolution/aggregation
+                  (C3-A2).
+                items:
+                  description: DownsamplingRule downsamples older metrics to a coarser
+                    resolution (C3-A2).
+                  properties:
+                    aggregation:
+                      description: Aggregation selects avg, sum, min, max or last.
+                      enum:
+                      - avg
+                      - sum
+                      - min
+                      - max
+                      - last
+                      type: string
+                    match:
+                      description: Match is an optional metric name regex; empty matches
+                        all metrics.
+                      type: string
+                    minAgeSeconds:
+                      description: MinAgeSeconds is the minimum series age before
+                        downsampling applies.
+                      format: int32
+                      minimum: 1
+                      type: integer
+                    resolutionSeconds:
+                      description: ResolutionSeconds is the target downsampled resolution.
+                      format: int32
+                      minimum: 1
+                      type: integer
+                  required:
+                  - aggregation
+                  - minAgeSeconds
+                  - resolutionSeconds
+                  type: object
+                type: array
+              exporters:
+                items:
+                  type: string
+                minItems: 1
+                type: array
+              mode:
+                description: OTelCollectorMode is daemonset, deployment or sidecar.
+                enum:
+                - daemonset
+                - deployment
+                - sidecar
+                type: string
+              nodePlacement:
+                additionalProperties:
+                  type: string
+                type: object
+              processors:
+                items:
+                  type: string
+                type: array
+              receivers:
+                items:
+                  type: string
+                minItems: 1
+                type: array
+              relabelingRules:
+                description: RelabelingRules are applied in order before storage (C3-A2).
+                items:
+                  description: RelabelingRule is one ordered OTel relabel rule (C3-A2).
+                  properties:
+                    action:
+                      enum:
+                      - keep
+                      - drop
+                      - replace
+                      - hashmod
+                      - labeldrop
+                      - labelkeep
+                      type: string
+                    modulus:
+                      format: int64
+                      minimum: 1
+                      type: integer
+                    regex:
+                      type: string
+                    replacement:
+                      type: string
+                    sourceLabels:
+                      items:
+                        type: string
+                      type: array
+                    targetLabel:
+                      type: string
+                  required:
+                  - action
+                  type: object
+                type: array
+              resourceLimits:
+                description: ResourceLimits sets collector resource limits.
+                properties:
+                  cpu:
+                    type: string
+                  memory:
+                    type: string
+                type: object
+              retentionTiers:
+                description: RetentionTiers route exported data per retention tier
+                  (C3-A2).
+                items:
+                  description: |-
+                    RetentionTier declares a retention window for pipeline export routing
+                    (C3-A2). Storage aging for managed backends is owned by U3 (C2-A3 open).
+                  properties:
+                    days:
+                      description: Days is the tier retention in days.
+                      format: int32
+                      minimum: 1
+                      type: integer
+                    exportTarget:
+                      description: ExportTarget optionally names the exporter/backend
+                        for the tier.
+                      type: string
+                    name:
+                      description: Name identifies the tier.
+                      minLength: 1
+                      type: string
+                    resolutionSeconds:
+                      description: ResolutionSeconds is the optional tier resolution
+                        metadata.
+                      format: int32
+                      minimum: 1
+                      type: integer
+                  required:
+                  - days
+                  - name
+                  type: object
+                type: array
+              streaming:
+                description: Streaming configures streaming export.
+                properties:
+                  adapterId:
+                    description: AdapterId selects a named StreamingAdapter implementation
+                      (C3-A2).
+                    type: string
+                  backend:
+                    default: none
+                    enum:
+                    - kafka
+                    - kinesis
+                    - none
+                    type: string
+                  credentialSecretRef:
+                    description: |-
+                      CredentialSecretRef references TLS/credential material for the adapter
+                      (C3-A2). No value is ever stored in spec/status.
+                    properties:
+                      key:
+                        description: Key is the optional data key within the Secret.
+                        maxLength: 253
+                        type: string
+                      name:
+                        description: Name is the Secret metadata.name in the same
+                          namespace.
+                        maxLength: 253
+                        minLength: 1
+                        pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  endpoint:
+                    type: string
+                type: object
+              tenancy:
+                description: Tenancy configures tenant attribution.
+                properties:
+                  enrichTenantId:
+                    default: true
+                    type: boolean
+                type: object
+              traceSampling:
+                description: TraceSampling configures sampling strategy.
+                properties:
+                  correlationKeys:
+                    description: |-
+                      CorrelationKeys lists resource attributes preserved so traces correlate
+                      with metrics and logs (C3-A2).
+                    items:
+                      type: string
+                    type: array
+                  percentage:
+                    maximum: 100
+                    minimum: 0
+                    type: number
+                  strategy:
+                    enum:
+                    - head
+                    - tail
+                    - always_on
+                    - always_off
+                    type: string
+                type: object
+              workloadSelector:
+                description: |-
+                  WorkloadSelector selects workloads for mode=sidecar injection
+                  (C3-A2). Null selects none.
+                properties:
+                  matchExpressions:
+                    description: matchExpressions is a list of label selector requirements.
+                      The requirements are ANDed.
+                    items:
+                      description: |-
+                        A label selector requirement is a selector that contains values, a key, and an operator that
+                        relates the key and values.
+                      properties:
+                        key:
+                          description: key is the label key that the selector applies
+                            to.
+                          type: string
+                        operator:
+                          description: |-
+                            operator represents a key's relationship to a set of values.
+                            Valid operators are In, NotIn, Exists and DoesNotExist.
+                          type: string
+                        values:
+                          description: |-
+                            values is an array of string values. If the operator is In or NotIn,
+                            the values array must be non-empty. If the operator is Exists or DoesNotExist,
+                            the values array must be empty. This array is replaced during a strategic
+                            merge patch.
+                          items:
+                            type: string
+                          type: array
+                          x-kubernetes-list-type: atomic
+                      required:
+                      - key
+                      - operator
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    description: |-
+                      matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels
+                      map is equivalent to an element of matchExpressions, whose key field is "key", the
+                      operator is "In", and the values array contains only "value". The requirements are ANDed.
+                    type: object
+                type: object
+                x-kubernetes-map-type: atomic
+            required:
+            - exporters
+            - mode
+            - receivers
+            type: object
+          status:
+            description: OTelCollectorStatus reports collector phase and endpoints.
+            properties:
+              collectorEndpoints:
+                items:
+                  type: string
+                type: array
+              conditions:
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                enum:
+                - Pending
+                - Ready
+                - Degraded
+                - Failed
+                type: string
+              readyCollectors:
+                format: int32
+                type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

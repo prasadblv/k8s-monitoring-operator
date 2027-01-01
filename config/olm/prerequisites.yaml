@@ -1,0 +1,68 @@
+# Prerequisite named objects for OLM installs. The CSV clusterPermissions are
+# resourceNames-scoped and omit `create` (Kubernetes RBAC cannot scope create),
+# so the installer applies this file before the operator starts. The operator
+# updates these objects in place on startup and on rotation.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-webhook-tls
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: webhook-tls
+type: Opaque
+data: {}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-stack-tls
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: stack-tls
+type: Opaque
+data: {}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-audit-anchor-signing-key
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: audit-anchor-key
+type: Opaque
+data: {}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-otel-tls
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: otel-tls
+type: Opaque
+data: {}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: monitoring-kafka-tls
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: kafka-tls
+type: Opaque
+data: {}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: operator-audit-anchor-public-keys
+  namespace: monitoring-system
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: audit-anchor-key
+data: {}

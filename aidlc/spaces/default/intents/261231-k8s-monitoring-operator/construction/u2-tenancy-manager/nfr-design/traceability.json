@@ -1,0 +1,116 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-tenancy-manager",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.5",
+    "NFR10.2",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.7",
+    "NFR9.2",
+    "NFR9.3",
+    "NFR9.4",
+    "NFR7.4",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR2.1",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR12.1",
+    "NFR12.2"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "PD-1/PD-3 informer tenant/namespace index + bounded caches at baseline scale"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "PD-1 workqueue reconcile P95 <=1s"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "PD-3 resource budgets <=250m/<=512Mi and bounded index"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "SD-1/SD-3 fail-closed admission validation + tenant isolation; no partial state"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "SD-2 least-privilege Kubernetes RBAC roles/matrix, viewer/operator/admin, no cluster-admin"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "SD-4 secrets/TLS/no secrets in metadata/status"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "SD-3 immutable audited deletion/RBAC decisions via U1/U14 audit stores"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "OK",
+      "target": "SD-3/RD-4 audit retention >=90 days in U14/U1 stores"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "OK",
+      "target": "SD-4 per-tenant retention/deletion/erasure handoff Contract 26"
+    },
+    {
+      "id": "NFR9.4",
+      "status": "OK",
+      "target": "SD-4 data minimisation/redaction via dataClassification"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "OD-2/SD-3 actionable secret-free conditions/events/logs"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "SCD-1 leader-elected stateless scaling / index rebuild"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "SCD-2 per-tenant quota/rate limits noisy-neighbour isolation"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "RD-1 U1 manager HA \u22652 replicas/leader election/readiness"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "RD-3 suspend/delete retention graceful degradation/fail closed enforcement"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "RD-1/RD-2 stateless leader-elected idempotent controllers/fail-closed admission"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "RD-3 U1 CRD upgrade preserves tenancy resources"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "OK",
+      "target": "RD-3 CRD versioning/conversion/deprecation policy"
+    }
+  ]
+}

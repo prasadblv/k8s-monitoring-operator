@@ -1,0 +1,72 @@
+# U1-owned webhook configurations. clientConfig.caBundle is populated at
+# runtime by internal/certs WebhookCAPublisher on issue and rotation for both
+# the validating admission webhook and the mutating auto-instrumentation
+# webhook (operator-core-instrumentation).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: operator-core-admission
+  labels:
+    app.kubernetes.io/name: operator-core
+    app.kubernetes.io/component: admission-webhook
+  annotations:
+    monitoring.platform.io/ca-bundle-source: operator-core-serving-ca
+webhooks:
+  - name: admission.operator-core.monitoring.platform.io
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: {{ .Values.webhookConfig.failurePolicy }}
+    matchPolicy: Equivalent
+    timeoutSeconds: {{ .Values.webhookConfig.timeoutSeconds }}
+    clientConfig:
+      service:
+        name: operator-core
+        namespace: {{ .Values.namespace }}
+        path: /api/v1/admission/validate
+        port: 8443
+    rules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+        scope: "*"
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets"]
+        scope: "*"
+      - apiGroups: ["monitoring.platform.io"]
+        apiVersions: ["v1alpha1"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["tenants", "namespacemappings", "ebpfagentpolicies", "monitoringstacks", "otelcollectors", "instrumentations", "batchjobs"]
+        scope: "*"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: operator-core-instrumentation
+  labels:
+    app.kubernetes.io/name: operator-core
+    app.kubernetes.io/component: instrumentation-webhook
+  annotations:
+    monitoring.platform.io/ca-bundle-source: operator-core-serving-ca
+webhooks:
+  - name: instrumentation.operator-core.monitoring.platform.io
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Ignore
+    matchPolicy: Equivalent
+    reinvocationPolicy: IfNeeded
+    timeoutSeconds: {{ .Values.webhookConfig.timeoutSeconds }}
+    clientConfig:
+      service:
+        name: operator-core
+        namespace: {{ .Values.namespace }}
+        path: /api/v1/instrumentation/mutate
+        port: 8443
+    rules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+        scope: "*"

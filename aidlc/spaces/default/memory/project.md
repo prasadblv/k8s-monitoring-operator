@@ -58,11 +58,19 @@
 <!-- Format: - NEVER [behavior] (affirmed [date]) -->
 <!-- Example: - NEVER throw exceptions across service layer boundaries (affirmed 2026-05-17) -->
 
+- NEVER admit a workload when a security-gate check cannot complete. (affirmed 2026-12-31)
+
+- NEVER link AGPL code into the operator binary. (affirmed 2026-12-31)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
 <!-- Format: - ALWAYS [behavior] (affirmed [date]) -->
 <!-- Example: - ALWAYS use Result<T,E> for fallible operations in service layer (affirmed 2026-05-17) -->
+
+- ALWAYS record an auditable reason for every security-gate decision. (affirmed 2026-12-31)
+
+- ALWAYS keep AGPL-licensed components (e.g., Grafana) separately deployed. (affirmed 2026-12-31)
 
 ## Corrections
 

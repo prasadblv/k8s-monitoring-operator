@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - bases/monitoring.platform.io_admissionwebhookregistrations.yaml
+  - bases/monitoring.platform.io_auditanchors.yaml
+  - bases/monitoring.platform.io_auditdecisionrecords.yaml
+  - bases/monitoring.platform.io_batchjobs.yaml
+  - bases/monitoring.platform.io_crdversions.yaml
+  - bases/monitoring.platform.io_discoverysnapshots.yaml
+  - bases/monitoring.platform.io_ebpfagentpolicies.yaml
+  - bases/monitoring.platform.io_instrumentations.yaml
+  - bases/monitoring.platform.io_managedclusters.yaml
+  - bases/monitoring.platform.io_monitoringstacks.yaml
+  - bases/monitoring.platform.io_namespacemappings.yaml
+  - bases/monitoring.platform.io_operatorconfigs.yaml
+  - bases/monitoring.platform.io_otelcollectors.yaml
+  - bases/monitoring.platform.io_tenants.yaml
+  - bases/monitoring.platform.io_upgraderecords.yaml
+  - bases/monitoring.platform.io_vulnerabilitygatepolicies.yaml

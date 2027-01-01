@@ -1,0 +1,344 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u2-tenancy-manager",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.5",
+    "NFR1.6",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.5",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.5",
+    "NFR3.6",
+    "NFR3.7",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR6.5",
+    "NFR6.6",
+    "NFR6.7",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR9.3",
+    "NFR9.4",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR11.1",
+    "NFR11.2",
+    "NFR11.3",
+    "NFR11.4",
+    "NFR11.5",
+    "NFR12.1",
+    "NFR12.2",
+    "NFR12.3"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "NFR1.1"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "N/A",
+      "target": "alerting evaluation owned by u3-monitoring-stack-manager/u4-otel-pipeline"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "N/A",
+      "target": "dashboard/API query latency owned by u7-aggregation-api/u8-dashboard-ui"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "N/A",
+      "target": "admission evaluation latency owned by u1-operator-core/u5/u6"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "NFR1.5"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "N/A",
+      "target": "RAG/batch scaling owned by u10-ai-rag-pipeline/u4-otel-pipeline"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "NFR2.1"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "N/A",
+      "target": "telemetry durable buffering owned by u4-otel-pipeline"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "NFR2.3"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "NFR2.4"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "NFR2.5"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "NFR3.1"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "NFR3.2"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "NFR3.3"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "N/A",
+      "target": "CI supply-chain gates owned by u15-distribution-packager"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "N/A",
+      "target": "vulnerability disclosure/CVE patch targets owned by u15-distribution-packager"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "N/A",
+      "target": "posture-scanning testability owned by u15/security tooling"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "NFR3.7"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "NFR4.1"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "NFR4.2"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "NFR4.3"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "NFR5.1"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "NFR5.2"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "N/A",
+      "target": "pluggable streaming/batch backends owned by u4-otel-pipeline"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "NFR6.1"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "N/A",
+      "target": "eBPF kernel/BTF requirement owned by u11-ebpf-profiling"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "NFR6.3"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "N/A",
+      "target": "OTel Collector compatibility owned by u4-otel-pipeline"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "OK",
+      "target": "NFR6.5"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "OK",
+      "target": "NFR6.6"
+    },
+    {
+      "id": "NFR6.7",
+      "status": "N/A",
+      "target": "Grafana/OTel/CI integration owned by u3/u4/u15"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "N/A",
+      "target": "dashboard WCAG/CLI accessibility owned by u8-dashboard-ui/u9-cli"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "N/A",
+      "target": "time-to-first-value onboarding owned by u8/u9/u15"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "NFR7.3"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "NFR7.4"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "NFR8.1"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "NFR8.2"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "NFR8.3"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "NFR8.4"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "NFR8.5"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "NFR8.6"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "compliance mappings owned by u14-compliance-mapper"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "OK",
+      "target": "NFR9.2"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "OK",
+      "target": "NFR9.3"
+    },
+    {
+      "id": "NFR9.4",
+      "status": "OK",
+      "target": "NFR9.4"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "N/A",
+      "target": "OSS-first/license compliance owned by u15-distribution-packager"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "NFR10.2"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "N/A",
+      "target": "FinOps cost allocation owned by u12-finops-allocator"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "N/A",
+      "target": "AI features owned by u10-ai-rag-pipeline"
+    },
+    {
+      "id": "NFR11.2",
+      "status": "N/A",
+      "target": "AI features owned by u10-ai-rag-pipeline"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "N/A",
+      "target": "AI features owned by u10-ai-rag-pipeline"
+    },
+    {
+      "id": "NFR11.4",
+      "status": "N/A",
+      "target": "AI features owned by u10-ai-rag-pipeline"
+    },
+    {
+      "id": "NFR11.5",
+      "status": "N/A",
+      "target": "AI features owned by u10-ai-rag-pipeline"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "NFR12.1"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "OK",
+      "target": "NFR12.2"
+    },
+    {
+      "id": "NFR12.3",
+      "status": "N/A",
+      "target": "previous-minor upgrade test owned by u1-operator-core/u15"
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u2-tenancy-manager",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.5",
+    "NFR10.2",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.7",
+    "NFR9.2",
+    "NFR9.3",
+    "NFR9.4",
+    "NFR7.4",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR2.1",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR12.1",
+    "NFR12.2"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "PD-1 informer tenant index / scale fixture config (15,000 pods baseline) in operator Deployment"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "Operator manager Deployment informer/workqueue + envtest timing fixture P95 <=1s"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "Operator manager shared resource budget <=250m/<=512Mi idle; bounded tenant/namespace index"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "Tenant admission validation fail-closed config + no-partial-state tests; NetworkPolicy/TLS"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "RBAC Least-privilege RoleBindings/ClusterRoles + docs/rbac-matrix CI drift check; no cluster-admin binding"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "Kubernetes Secrets/Vault/KMS + TLS on tenancy-manager/operator-core port 8443; no secrets in Tenant CRDs/status"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "U1/U14 immutable audit store + audit decision reference fields for deletion/RBAC decisions"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "OK",
+      "target": "U1/U14 audit store retention >=90 days configurable/exportable"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "OK",
+      "target": "Tenant CRD retention fields (Contract 1 CR-2) + Contract 26 scope API + U14 erasure handoff"
+    },
+    {
+      "id": "NFR9.4",
+      "status": "OK",
+      "target": "Data minimisation/redaction config in Tenant dataClassification; no secrets in status/events"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "Actionable secret-free condition/event templates in tenancy controller config"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "Operator manager HA Deployment >=2 replicas leader election + informer cache rebuild"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "RateLimitPolicy/Quota ConfigMap/CRD config + tenant isolation/noisy-neighbour CI load test config"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "Operator manager Deployment >=2 replicas, leader election lease, PDB; readiness"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "Suspend/delete retention config + fail-closed quota enforcement backend config + envtest"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "Leader election lease/PodDisruptionBudget + fail-closed admission NetworkPolicy config"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "GitOps/Helm upgrade fixture (CI stage 6) preserving Tenant CR/RBAC/quota/retention; shared U1/U15 OLM bundle validation"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "OK",
+      "target": "Tenant CRD conversion round-trip + served-version/deprecation tests in CI stage 5; CRD conversion webhook/stored-version config via U1"
+    }
+  ]
+}

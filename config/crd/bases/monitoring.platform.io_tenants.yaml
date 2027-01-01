@@ -1,0 +1,278 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: tenants.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: Tenant
+    listKind: TenantList
+    plural: tenants
+    shortNames:
+    - tn
+    singular: tenant
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: TenantSpec is the Tenant CRD spec (Contract 1).
+            properties:
+              dataClassification:
+                description: |-
+                  DataClassification lists documented data classes for minimisation and
+                  redaction (Contract 1 amendment CR-2).
+                items:
+                  type: string
+                type: array
+              deletionDecisionRef:
+                description: |-
+                  DeletionDecisionRef references the immutable AuditDecisionRecord that
+                  authorises explicit deletion (Contract 1 amendment CR-2).
+                type: string
+              deletionRequested:
+                description: |-
+                  DeletionRequested requests explicit tenant data deletion
+                  (Contract 1 amendment CR-2). Requires deletionDecisionRef.
+                type: boolean
+              monitoringScope:
+                default: tenant
+                description: MonitoringScope is tenant or cluster (default tenant).
+                enum:
+                - tenant
+                - cluster
+                type: string
+              namespaces:
+                description: Namespaces must be non-empty and unique.
+                items:
+                  type: string
+                minItems: 1
+                type: array
+                uniqueItems: true
+              quotas:
+                description: TenantQuotas defines tenant resource quotas.
+                properties:
+                  cpu:
+                    type: string
+                  memory:
+                    type: string
+                  pods:
+                    format: int32
+                    minimum: 0
+                    type: integer
+                  storage:
+                    type: string
+                type: object
+              rateLimits:
+                description: TenantRateLimits defines tenant rate limits.
+                properties:
+                  cardinalityLimit:
+                    description: |-
+                      CardinalityLimit bounds active metric series per tenant
+                      (Contract 1 amendment CR-1).
+                    format: int32
+                    minimum: 0
+                    type: integer
+                  ingestBytesPerDay:
+                    type: string
+                  queryConcurrencyLimit:
+                    description: |-
+                      QueryConcurrencyLimit bounds concurrent tenant-scoped queries
+                      (Contract 1 amendment CR-1).
+                    format: int32
+                    minimum: 0
+                    type: integer
+                  requestsPerMinute:
+                    format: int32
+                    minimum: 0
+                    type: integer
+                type: object
+              rbacBindings:
+                items:
+                  description: TenantRBACBinding binds one role to subjects.
+                  properties:
+                    role:
+                      description: TenantRole is an RBAC binding role.
+                      enum:
+                      - viewer
+                      - operator
+                      - admin
+                      type: string
+                    subjects:
+                      items:
+                        description: TenantRBACSubject is one RBAC subject.
+                        properties:
+                          kind:
+                            description: TenantSubjectKind is the Kubernetes subject
+                              kind.
+                            enum:
+                            - User
+                            - Group
+                            - ServiceAccount
+                            type: string
+                          name:
+                            minLength: 1
+                            type: string
+                        required:
+                        - kind
+                        - name
+                        type: object
+                      minItems: 1
+                      type: array
+                  required:
+                  - role
+                  - subjects
+                  type: object
+                type: array
+              retention:
+                description: Retention defines per-tenant telemetry retention (Contract
+                  1 amendment CR-2).
+                properties:
+                  logsDays:
+                    default: 30
+                    description: LogsDays is the logs retention in days (minimum 1,
+                      default 30).
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  metricsDays:
+                    default: 90
+                    description: MetricsDays is the metrics retention in days (minimum
+                      1, default 90).
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  tracesDays:
+                    default: 30
+                    description: TracesDays is the traces retention in days (minimum
+                      1, default 30).
+                    format: int32
+                    minimum: 1
+                    type: integer
+                type: object
+              suspended:
+                description: |-
+                  Suspended suspends tenant access and ingestion while retaining data
+                  (proposed Contract 1 amendment CR-4).
+                type: boolean
+            required:
+            - namespaces
+            type: object
+          status:
+            description: TenantStatus reports tenant phase and namespaces.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              deletionDecisionId:
+                description: |-
+                  DeletionDecisionId records the audited decision reference used for
+                  explicit deletion.
+                type: string
+              deletionStatus:
+                description: DeletionStatus reports the explicit deletion workflow
+                  status.
+                enum:
+                - NotRequested
+                - Requested
+                - InProgress
+                - Completed
+                - Failed
+                type: string
+              namespaces:
+                items:
+                  type: string
+                type: array
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                enum:
+                - Active
+                - Suspended
+                - Deleting
+                - Failed
+                type: string
+              quotaEnforcementStatus:
+                description: QuotaEnforcementStatus reports resource quota enforcement
+                  state.
+                enum:
+                - Pending
+                - Enforced
+                - Exceeded
+                type: string
+              rateLimitEnforcementStatus:
+                description: RateLimitEnforcementStatus reports rate-limit enforcement
+                  state.
+                enum:
+                - Pending
+                - Enforced
+                - Throttled
+                type: string
+              tenantId:
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -1,0 +1,1 @@
+make -C platform/operator test test-architecture test-contracts verify-manifests coverage-check

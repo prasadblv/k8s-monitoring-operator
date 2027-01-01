@@ -1,0 +1,175 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: auditdecisionrecords.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: AuditDecisionRecord
+    listKind: AuditDecisionRecordList
+    plural: auditdecisionrecords
+    shortNames:
+    - adr
+    singular: auditdecisionrecord
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              AuditDecisionRecordSpec is an immutable, hash-chained decision record.
+              Every admission allow/deny and every explicit deletion records one.
+            properties:
+              actor:
+                description: Actor is who or what caused the decision.
+                type: string
+              consequences:
+                description: Consequences documents what the decision changes.
+                type: string
+              decisionId:
+                description: DecisionId uniquely identifies the decision.
+                minLength: 1
+                type: string
+              decisionType:
+                description: DecisionType classifies the decision.
+                enum:
+                - ADMISSION_ALLOW
+                - ADMISSION_DENY
+                - UNINSTALL_DELETE
+                - DEGRADED_MODE
+                - UPGRADE_ACTION
+                type: string
+              digest:
+                description: Digest is the hash of the previous digest and canonical
+                  entry fields.
+                type: string
+              immutable:
+                default: true
+                description: Immutable is always true.
+                type: boolean
+              outcome:
+                description: Outcome is the decision outcome.
+                enum:
+                - Recorded
+                - Approved
+                - Rejected
+                type: string
+              policyId:
+                description: PolicyId is the policy or gate rule identifier when applicable.
+                type: string
+              previousDigest:
+                description: PreviousDigest is the previous entry digest (or genesis
+                  digest).
+                type: string
+              reason:
+                description: Reason explains the decision without secrets.
+                type: string
+              replicaId:
+                description: ReplicaId identifies the replica that appended the record.
+                minLength: 1
+                type: string
+              requestedAt:
+                description: RequestedAt is when the decision was requested.
+                format: date-time
+                type: string
+              segmentSequence:
+                description: SegmentSequence is the monotonic position within the
+                  replica segment.
+                format: int64
+                minimum: 1
+                type: integer
+              subject:
+                description: Subject is the admission subject (workload/image/namespace)
+                  when applicable.
+                type: string
+            required:
+            - actor
+            - consequences
+            - decisionId
+            - decisionType
+            - digest
+            - immutable
+            - outcome
+            - previousDigest
+            - reason
+            - replicaId
+            - requestedAt
+            - segmentSequence
+            type: object
+            x-kubernetes-validations:
+            - message: immutable must be true
+              rule: self.immutable == true
+          status:
+            description: AuditDecisionRecordStatus reports observed state.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              observedGeneration:
+                format: int64
+                type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

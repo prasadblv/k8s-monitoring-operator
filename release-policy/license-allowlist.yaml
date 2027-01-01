@@ -1,0 +1,31 @@
+# Permissive license allowlist for the operator/CLI distribution (FR16.1 / BR1.5).
+# Anything not listed and not denied fails closed unless a checked-in,
+# unexpired exception with justification and owner exists.
+allowed:
+  - Apache-2.0
+  - MIT
+  - BSD-2-Clause
+  - BSD-3-Clause
+  - BSD-3-Clause-Clear
+  - ISC
+  - 0BSD
+  - Zlib
+  - CC0-1.0
+  - Unlicense
+  - PostgreSQL
+  - Python-2.0
+denied:
+  - AGPL-3.0-only
+  - AGPL-3.0-or-later
+  - GPL-2.0-only
+  - GPL-2.0-or-later
+  - GPL-3.0-only
+  - GPL-3.0-or-later
+  - LGPL-3.0-only
+  - SSPL-1.0
+  - BUSL-1.1
+  - Elastic-2.0
+agplComponents:
+  - grafana
+  - grafana-operator
+  - grafana-agent

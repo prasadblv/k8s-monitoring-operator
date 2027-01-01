@@ -1,0 +1,9 @@
+apiVersion: monitoring.platform.io/v1alpha1
+kind: ManagedCluster
+metadata:
+  name: cluster
+spec:
+  clusterId: cluster-example-001
+  kubernetesVersion: 1.30.0
+  operatorVersion: 0.1.0-alpha.1
+  aggregationApiVersion: monitoring.platform.io/v1alpha1

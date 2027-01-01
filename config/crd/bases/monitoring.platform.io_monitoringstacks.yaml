@@ -1,0 +1,283 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: monitoringstacks.monitoring.platform.io
+spec:
+  group: monitoring.platform.io
+  names:
+    kind: MonitoringStack
+    listKind: MonitoringStackList
+    plural: monitoringstacks
+    shortNames:
+    - ms
+    singular: monitoringstack
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: |-
+              MonitoringStackSpec is the MonitoringStack CRD spec (Contract 2 plus C2-A1
+              and C2-A2 amendments).
+            properties:
+              alertingRules:
+                description: AlertingRules are validated per tenant before apply.
+                items:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                type: array
+                x-kubernetes-preserve-unknown-fields: true
+              dashboards:
+                items:
+                  type: string
+                type: array
+              grafana:
+                description: Grafana is deployed only as a separate service.
+                properties:
+                  credentialSecretRef:
+                    description: CredentialSecretRef references the attach-mode credential
+                      (C2-A1).
+                    properties:
+                      key:
+                        description: |-
+                          Key is the optional data key within the Secret; it defaults to the
+                          component name and may only name one of grafana, prometheus, loki, tempo.
+                        enum:
+                        - grafana
+                        - prometheus
+                        - loki
+                        - tempo
+                        type: string
+                      name:
+                        description: Name is the Secret metadata.name; it must be
+                          monitoring-stack-credentials.
+                        enum:
+                        - monitoring-stack-credentials
+                        minLength: 1
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  enabled:
+                    default: true
+                    type: boolean
+                  endpoint:
+                    type: string
+                  version:
+                    type: string
+                type: object
+              loki:
+                description: LokiComponent configures Loki.
+                properties:
+                  credentialSecretRef:
+                    description: CredentialSecretRef references the attach-mode credential
+                      (C2-A1).
+                    properties:
+                      key:
+                        description: |-
+                          Key is the optional data key within the Secret; it defaults to the
+                          component name and may only name one of grafana, prometheus, loki, tempo.
+                        enum:
+                        - grafana
+                        - prometheus
+                        - loki
+                        - tempo
+                        type: string
+                      name:
+                        description: Name is the Secret metadata.name; it must be
+                          monitoring-stack-credentials.
+                        enum:
+                        - monitoring-stack-credentials
+                        minLength: 1
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  enabled:
+                    default: true
+                    type: boolean
+                  endpoint:
+                    type: string
+                type: object
+              mode:
+                description: MonitoringStackMode is managed or attach.
+                enum:
+                - managed
+                - attach
+                type: string
+              prometheus:
+                description: PrometheusComponent configures Prometheus or the Mimir
+                  backend slot.
+                properties:
+                  backend:
+                    default: prometheus
+                    description: Backend selects Prometheus or Mimir for this slot
+                      (C2-A2).
+                    enum:
+                    - prometheus
+                    - mimir
+                    type: string
+                  credentialSecretRef:
+                    description: CredentialSecretRef references the attach-mode credential
+                      (C2-A1).
+                    properties:
+                      key:
+                        description: |-
+                          Key is the optional data key within the Secret; it defaults to the
+                          component name and may only name one of grafana, prometheus, loki, tempo.
+                        enum:
+                        - grafana
+                        - prometheus
+                        - loki
+                        - tempo
+                        type: string
+                      name:
+                        description: Name is the Secret metadata.name; it must be
+                          monitoring-stack-credentials.
+                        enum:
+                        - monitoring-stack-credentials
+                        minLength: 1
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  enabled:
+                    default: true
+                    type: boolean
+                  endpoint:
+                    type: string
+                  retentionDays:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                type: object
+              tempo:
+                description: TempoComponent configures Tempo.
+                properties:
+                  credentialSecretRef:
+                    description: CredentialSecretRef references the attach-mode credential
+                      (C2-A1).
+                    properties:
+                      key:
+                        description: |-
+                          Key is the optional data key within the Secret; it defaults to the
+                          component name and may only name one of grafana, prometheus, loki, tempo.
+                        enum:
+                        - grafana
+                        - prometheus
+                        - loki
+                        - tempo
+                        type: string
+                      name:
+                        description: Name is the Secret metadata.name; it must be
+                          monitoring-stack-credentials.
+                        enum:
+                        - monitoring-stack-credentials
+                        minLength: 1
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  enabled:
+                    default: true
+                    type: boolean
+                  endpoint:
+                    type: string
+                type: object
+              tenantScope:
+                type: string
+            required:
+            - mode
+            type: object
+          status:
+            description: MonitoringStackStatus reports stack phase and endpoints.
+            properties:
+              conditions:
+                items:
+                  description: |-
+                    OperatorCondition is the shared condition shape used by Contracts 1, 2, 3
+                    and 6: required type and status; optional reason, message and
+                    lastTransitionTime. observedGeneration lives on the owning resource status,
+                    never inside a condition.
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is when the condition last changed
+                        status.
+                      format: date-time
+                      type: string
+                    message:
+                      description: Message states what failed, why, and what to do
+                        next; never contains secrets.
+                      type: string
+                    reason:
+                      description: Reason is a PascalCase machine-readable reason.
+                      type: string
+                    status:
+                      description: Status is True, False or Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: Type is a PascalCase condition type (for example
+                        Ready, Available, Degraded).
+                      minLength: 1
+                      pattern: ^[A-Z][A-Za-z0-9]*$
+                      type: string
+                  required:
+                  - status
+                  - type
+                  type: object
+                type: array
+              grafanaEndpoint:
+                type: string
+              lokiEndpoint:
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                enum:
+                - Pending
+                - Ready
+                - Degraded
+                - Failed
+                type: string
+              prometheusEndpoint:
+                type: string
+              readyReplicas:
+                format: int32
+                type: integer
+              tempoEndpoint:
+                type: string
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

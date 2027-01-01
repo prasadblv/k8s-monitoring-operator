@@ -1,0 +1,113 @@
+{{- $ns := .Values.namespace -}}
+{{- $tls := lookup "v1" "Secret" $ns "operator-webhook-tls" -}}
+{{- $stackTLS := lookup "v1" "Secret" $ns "operator-stack-tls" -}}
+{{- $otelTLS := lookup "v1" "Secret" $ns "operator-otel-tls" -}}
+{{- $kafkaTLS := lookup "v1" "Secret" $ns "monitoring-kafka-tls" -}}
+{{- $signing := lookup "v1" "Secret" $ns "operator-audit-anchor-signing-key" -}}
+{{- $pubkeys := lookup "v1" "ConfigMap" $ns "operator-audit-anchor-public-keys" -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-webhook-tls
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: webhook-tls
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+{{- if $tls }}
+data:
+{{ toYaml $tls.data | indent 2 }}
+{{- else }}
+data: {}
+{{- end }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-stack-tls
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: stack-tls
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+{{- if $stackTLS }}
+data:
+{{ toYaml $stackTLS.data | indent 2 }}
+{{- else }}
+data: {}
+{{- end }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-otel-tls
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: otel-tls
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+{{- if $otelTLS }}
+data:
+{{ toYaml $otelTLS.data | indent 2 }}
+{{- else }}
+data: {}
+{{- end }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: monitoring-kafka-tls
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: kafka-tls
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+{{- if $kafkaTLS }}
+data:
+{{ toYaml $kafkaTLS.data | indent 2 }}
+{{- else }}
+data: {}
+{{- end }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: operator-audit-anchor-signing-key
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: audit-anchor-key
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+{{- if $signing }}
+data:
+{{ toYaml $signing.data | indent 2 }}
+{{- else }}
+data: {}
+{{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: operator-audit-anchor-public-keys
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/name: operator-core
+    monitoring.platform.io/component: audit-anchor-key
+  annotations:
+    helm.sh/resource-policy: keep
+{{- if $pubkeys }}
+data:
+{{ toYaml $pubkeys.data | indent 2 }}
+{{- else }}
+data: {}
+{{- end }}

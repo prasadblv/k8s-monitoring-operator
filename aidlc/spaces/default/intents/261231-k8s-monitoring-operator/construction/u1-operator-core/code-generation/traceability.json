@@ -1,0 +1,524 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-operator-core",
+  "upstream_ids": [
+    "AC1.1.1",
+    "AC1.1.2",
+    "AC1.1.3",
+    "AC1.1.4",
+    "AC1.2.1",
+    "AC1.2.2",
+    "AC1.2.3",
+    "AC1.3.1",
+    "AC1.3.2",
+    "AC1.3.3",
+    "AC1.3.4",
+    "AC1.4.1",
+    "AC1.4.2",
+    "AC1.4.3",
+    "AC1.4.4",
+    "AC1.5.1",
+    "AC1.5.2",
+    "AC1.5.3",
+    "AC1.6.1",
+    "AC1.6.2",
+    "AC1.6.3",
+    "AC1.6.4",
+    "AC11.1.1",
+    "AC11.1.2",
+    "AC11.1.3",
+    "AC11.2.1",
+    "AC11.2.2",
+    "AC11.2.3",
+    "NFR1.1",
+    "NFR1.5",
+    "NFR1.2",
+    "NFR1.4",
+    "NFR1.3",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR7.4",
+    "NFR9.2",
+    "NFR9.4",
+    "NFR3.1",
+    "NFR3.7",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.5",
+    "NFR3.6",
+    "NFR4.3",
+    "NFR9.1",
+    "NFR5.1",
+    "NFR2.4",
+    "NFR1.6",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR12.1",
+    "NFR12.3",
+    "NFR12.2",
+    "BR1.1",
+    "BR1.2",
+    "BR1.3",
+    "BR1.4",
+    "BR1.5",
+    "BR1.6",
+    "BR1.7",
+    "BR1.8",
+    "BR1.9",
+    "BR1.10",
+    "BR2.1",
+    "BR2.2",
+    "BR2.3",
+    "BR3.1",
+    "BR3.2",
+    "BR3.3",
+    "BR3.4",
+    "BR4.1",
+    "BR4.2",
+    "BR4.3",
+    "BR4.4",
+    "BR5.1",
+    "BR5.2",
+    "BR5.3",
+    "BR6.1",
+    "BR7.1",
+    "BR7.2",
+    "BR7.3"
+  ],
+  "coverage": [
+    {
+      "id": "AC1.1.1",
+      "status": "OK",
+      "target": "config/manager/manager.yaml"
+    },
+    {
+      "id": "AC1.1.2",
+      "status": "OK",
+      "target": "config/manager/manager.yaml"
+    },
+    {
+      "id": "AC1.1.3",
+      "status": "OK",
+      "target": "config/manager/manager.yaml"
+    },
+    {
+      "id": "AC1.1.4",
+      "status": "OK",
+      "target": "config/manager/manager.yaml"
+    },
+    {
+      "id": "AC1.2.1",
+      "status": "OK",
+      "target": "platform/operator/internal/discovery/reconciler.go"
+    },
+    {
+      "id": "AC1.2.2",
+      "status": "OK",
+      "target": "platform/operator/internal/discovery/reconciler.go"
+    },
+    {
+      "id": "AC1.2.3",
+      "status": "OK",
+      "target": "platform/operator/internal/discovery/reconciler.go"
+    },
+    {
+      "id": "AC1.3.1",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/managedcluster.go"
+    },
+    {
+      "id": "AC1.3.2",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/managedcluster.go"
+    },
+    {
+      "id": "AC1.3.3",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/managedcluster.go"
+    },
+    {
+      "id": "AC1.3.4",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/managedcluster.go"
+    },
+    {
+      "id": "AC1.4.1",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/upgrade.go"
+    },
+    {
+      "id": "AC1.4.2",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/upgrade.go"
+    },
+    {
+      "id": "AC1.4.3",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/upgrade.go"
+    },
+    {
+      "id": "AC1.4.4",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/upgrade.go"
+    },
+    {
+      "id": "AC1.5.1",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/operatorconfig.go"
+    },
+    {
+      "id": "AC1.5.2",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/operatorconfig.go"
+    },
+    {
+      "id": "AC1.5.3",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/operatorconfig.go"
+    },
+    {
+      "id": "AC1.6.1",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/projection.go"
+    },
+    {
+      "id": "AC1.6.2",
+      "status": "N/A",
+      "target": "u7-aggregation-api"
+    },
+    {
+      "id": "AC1.6.3",
+      "status": "N/A",
+      "target": "u7-aggregation-api"
+    },
+    {
+      "id": "AC1.6.4",
+      "status": "N/A",
+      "target": "u7-aggregation-api"
+    },
+    {
+      "id": "AC11.1.1",
+      "status": "OK",
+      "target": "platform/operator/scripts/license-gate.sh"
+    },
+    {
+      "id": "AC11.1.2",
+      "status": "OK",
+      "target": "platform/operator/scripts/license-gate.sh"
+    },
+    {
+      "id": "AC11.1.3",
+      "status": "OK",
+      "target": "platform/operator/scripts/license-gate.sh"
+    },
+    {
+      "id": "AC11.2.1",
+      "status": "OK",
+      "target": "platform/operator/scripts/build-manifest-check.sh"
+    },
+    {
+      "id": "AC11.2.2",
+      "status": "OK",
+      "target": "platform/operator/test/e2e/airgap_install.sh"
+    },
+    {
+      "id": "AC11.2.3",
+      "status": "OK",
+      "target": "platform/operator/test/e2e/airgap_install.sh"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/managedcluster.go"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/options.go"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "platform/operator/internal/admission/handler.go"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "platform/operator/internal/discovery/reconciler.go"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "platform/operator/internal/admission/handler.go"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "platform/operator/scripts/license-gate.sh"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "platform/operator/internal/manifest/manifest_test.go"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "platform/operator/internal/observability/redact.go"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "OK",
+      "target": "platform/operator/internal/audit/store.go"
+    },
+    {
+      "id": "NFR9.4",
+      "status": "OK",
+      "target": "platform/operator/api/v1alpha1/types_test.go"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "platform/operator/internal/admission/handler.go"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "platform/operator/internal/audit/recorder.go"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "platform/operator/internal/manifest/manifest_test.go"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "platform/operator/internal/certs/certs.go"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "OK",
+      "target": "platform/operator/scripts/secret-scan.sh"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "OK",
+      "target": "platform/operator/scripts/license-gate.sh"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "OK",
+      "target": "platform/operator/internal/manifest/manifest_test.go"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "platform/operator/internal/audit/recorder.go"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": " compliance mappings owned by U14 ComplianceMapper; U1 supplies evidence inputs"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/options.go"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/operatorconfig.go"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/options.go"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "N/A",
+      "target": " per-tenant cardinality limits outside U1 scope"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "N/A",
+      "target": " pluggable streaming/batch backends outside U1 scope"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "platform/operator/cmd/manager/main.go"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "platform/operator/cmd/manager/main.go"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/classify.go"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/upgrade.go"
+    },
+    {
+      "id": "NFR12.3",
+      "status": "OK",
+      "target": "platform/operator/test/e2e/run.sh"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/upgrade.go"
+    },
+    {
+      "id": "BR1.1",
+      "status": "OK",
+      "target": "platform/operator/test/e2e/airgap_install.sh"
+    },
+    {
+      "id": "BR1.2",
+      "status": "OK",
+      "target": "platform/operator/internal/manifest/manifest_test.go"
+    },
+    {
+      "id": "BR1.3",
+      "status": "OK",
+      "target": "platform/operator/internal/manifest/manifest_test.go"
+    },
+    {
+      "id": "BR1.4",
+      "status": "OK",
+      "target": "platform/operator/test/e2e/run.sh"
+    },
+    {
+      "id": "BR1.5",
+      "status": "OK",
+      "target": "platform/operator/scripts/license-gate.sh"
+    },
+    {
+      "id": "BR1.6",
+      "status": "OK",
+      "target": "platform/operator/scripts/license-gate.sh"
+    },
+    {
+      "id": "BR1.7",
+      "status": "OK",
+      "target": "platform/operator/scripts/license-gate.sh"
+    },
+    {
+      "id": "BR1.8",
+      "status": "OK",
+      "target": "platform/operator/scripts/build-manifest-check.sh"
+    },
+    {
+      "id": "BR1.9",
+      "status": "OK",
+      "target": "platform/operator/scripts/build-manifest-check.sh"
+    },
+    {
+      "id": "BR1.10",
+      "status": "OK",
+      "target": "platform/operator/test/e2e/airgap_install.sh"
+    },
+    {
+      "id": "BR2.1",
+      "status": "OK",
+      "target": "platform/operator/internal/discovery/reconciler.go"
+    },
+    {
+      "id": "BR2.2",
+      "status": "OK",
+      "target": "platform/operator/internal/discovery/reconciler.go"
+    },
+    {
+      "id": "BR2.3",
+      "status": "OK",
+      "target": "platform/operator/internal/discovery/reconciler.go"
+    },
+    {
+      "id": "BR3.1",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/managedcluster.go"
+    },
+    {
+      "id": "BR3.2",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/classify.go"
+    },
+    {
+      "id": "BR3.3",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/classify.go"
+    },
+    {
+      "id": "BR3.4",
+      "status": "OK",
+      "target": "platform/operator/internal/observability/errors.go"
+    },
+    {
+      "id": "BR4.1",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/upgrade.go"
+    },
+    {
+      "id": "BR4.2",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/upgrade.go"
+    },
+    {
+      "id": "BR4.3",
+      "status": "OK",
+      "target": "platform/operator/internal/admission/handler.go"
+    },
+    {
+      "id": "BR4.4",
+      "status": "OK",
+      "target": "platform/operator/test/e2e/run.sh"
+    },
+    {
+      "id": "BR5.1",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/operatorconfig.go"
+    },
+    {
+      "id": "BR5.2",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/operatorconfig.go"
+    },
+    {
+      "id": "BR5.3",
+      "status": "OK",
+      "target": "platform/operator/internal/lifecycle/deletion.go"
+    },
+    {
+      "id": "BR6.1",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/projection.go"
+    },
+    {
+      "id": "BR7.1",
+      "status": "OK",
+      "target": "platform/operator/internal/rbac/rbac_test.go"
+    },
+    {
+      "id": "BR7.2",
+      "status": "OK",
+      "target": "platform/operator/internal/rbac/rbac_test.go"
+    },
+    {
+      "id": "BR7.3",
+      "status": "OK",
+      "target": "platform/operator/internal/controller/classify.go"
+    }
+  ]
+}
